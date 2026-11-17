@@ -2,7 +2,7 @@
     class Task_model extends MY_Model {
         
         var $primary_table = 'tasks';
-        var $fields = array('id', 'code', 'taskName', 'taskType', 'customer_id', 'phoneType', 'phoneTypeCategory', 'phoneImei', 'notePrivate', 'phonePass', 'phonePrice', 'phoneStatus', 'phoneSim', 'warrantyPeriod', 'warrantyPeriodEnd', 'technicalFinish', 'notificationCustomer', 'timeNotificationCustomer', 'quickStatus', 'taskStatus', 'note', 'isCustomerVip', 'timeClosedTask', 'timeWarranty', 'useAccessories', 'createdBy', 'updatedBy', 'shop', 'manufactory', 'features', 'phieu', 'khachMuonMay', 'updateNote', 'updateFlags', 'paymentMethod', 'accessoryPrice', 'brandId', 'repairCategoryId', 'created', 'updated');
+        var $fields = array('id', 'code', 'taskName', 'taskType', 'customer_id', 'phoneType', 'phoneTypeCategory', 'phoneImei', 'notePrivate', 'phonePass', 'phonePrice', 'phoneStatus', 'phoneSim', 'warrantyPeriod', 'warrantyPeriodEnd', 'technicalFinish', 'notificationCustomer', 'timeNotificationCustomer', 'quickStatus', 'taskStatus', 'note', 'isCustomerVip', 'timeClosedTask', 'timeWarranty', 'useAccessories', 'createdBy', 'updatedBy', 'shop', 'manufactory', 'manufactory2', 'features', 'phieu', 'khachMuonMay', 'updateNote', 'updateFlags', 'paymentMethod', 'accessoryPrice', 'accessoryPrice2', 'brandId', 'repairCategoryId', 'created', 'updated');
         var $required_fields = array('taskType', 'customer_id');
 
         var $primary_key = 'id';
@@ -36,11 +36,27 @@
          * cho khách, nhập vào Giá LK) để trừ vào lợi nhuận (giống trang Doanh thu theo ngày)
          */
         public static function accessorySql() {
-            return 'SUM(accessoryPrice)';
+            return 'SUM(accessoryPrice + accessoryPrice2)';
         }
 
         function __construct() {
             parent::__construct();
+            $this->ensureSecondSupplierColumns();
+        }
+
+        /** Tự bổ sung cột manufactory2 & accessoryPrice2 nếu DB chưa chạy database/task_suppliers_2.sql */
+        private function ensureSecondSupplierColumns() {
+            static $checked = false;
+            if ($checked) {
+                return;
+            }
+            $checked = true;
+            if (!$this->db->field_exists('manufactory2', $this->primary_table)) {
+                $this->db->query("ALTER TABLE `{$this->primary_table}` ADD COLUMN `manufactory2` VARCHAR(255) NOT NULL DEFAULT '' AFTER `manufactory`");
+            }
+            if (!$this->db->field_exists('accessoryPrice2', $this->primary_table)) {
+                $this->db->query("ALTER TABLE `{$this->primary_table}` ADD COLUMN `accessoryPrice2` INT(11) NOT NULL DEFAULT 0 AFTER `accessoryPrice`");
+            }
         }
 
         public function read_by_id($id) {
@@ -680,20 +696,30 @@
             return $this->db->get()->result();
         }
 
-        /** Số lần lấy hàng (số máy) và tổng chi phí linh kiện theo nhà cung cấp (chỉ phiếu có đặt hàng / có nhà cung cấp) */
+        /** Số lần lấy hàng (số máy) và tổng chi phí linh kiện theo nhà cung cấp (gồm cả NCC 1 và NCC 2) */
         public function statsBySupplier($timeFrom, $timeTo, $shop) {
-            $this->db->select('manufactory, COUNT(*) AS total, ' . self::accessorySql() . ' AS accessory', FALSE);
-            $this->_statsFilter($timeFrom, $timeTo, $shop);
-            $this->db->where("(useAccessories = 2 OR TRIM(IFNULL(manufactory, '')) <> '')", NULL, FALSE);
-            $this->db->group_by('manufactory');
-            return $this->db->get()->result();
+            $shopSql = '';
+            if ($shop == 1) {
+                $shopSql = ' AND shop IN (0, 1)';
+            } else if ($shop == 2) {
+                $shopSql = ' AND shop = 2';
+            }
+            $baseWhere = "taskType = 1 AND taskStatus = 1 AND timeClosedTask >= ? AND timeClosedTask < ?" . $shopSql;
+            $sql = "SELECT manufactory, COUNT(*) AS total, SUM(accPrice) AS accessory FROM ("
+                . " SELECT manufactory, accessoryPrice AS accPrice FROM {$this->primary_table}"
+                . " WHERE {$baseWhere} AND (useAccessories = 2 OR TRIM(IFNULL(manufactory, '')) <> '')"
+                . " UNION ALL"
+                . " SELECT manufactory2 AS manufactory, accessoryPrice2 AS accPrice FROM {$this->primary_table}"
+                . " WHERE {$baseWhere} AND (TRIM(IFNULL(manufactory2, '')) <> '' OR accessoryPrice2 > 0)"
+                . ") AS s GROUP BY manufactory";
+            return $this->db->query($sql, array($timeFrom, $timeTo, $timeFrom, $timeTo))->result();
         }
 
-        /** Danh sách phiếu có lấy linh kiện nhà cung cấp trong kỳ */
+        /** Danh sách phiếu có lấy linh kiện nhà cung cấp trong kỳ (NCC 1 hoặc NCC 2) */
         public function statsSupplierTasks($timeFrom, $timeTo, $shop) {
             $this->db->select('*');
             $this->_statsFilter($timeFrom, $timeTo, $shop);
-            $this->db->where("(useAccessories = 2 OR TRIM(IFNULL(manufactory, '')) <> '')", NULL, FALSE);
+            $this->db->where("(useAccessories = 2 OR TRIM(IFNULL(manufactory, '')) <> '' OR TRIM(IFNULL(manufactory2, '')) <> '' OR accessoryPrice2 > 0)", NULL, FALSE);
             $this->db->order_by('timeClosedTask', 'asc');
             return $this->db->get()->result();
         }
@@ -804,20 +830,27 @@
                 array((int) $userId, (int) $taskId, self::utcNow()));
         }
 
-        /** Sửa giá linh kiện 1 phiếu (chỉ cột accessoryPrice, không đổi ngày giao máy / ngày sửa) */
-        public function setAccessoryPrice($id, $value) {
+        /** Sửa giá linh kiện 1 phiếu (accessoryPrice hoặc accessoryPrice2, không đổi ngày giao máy / ngày sửa) */
+        public function setAccessoryPrice($id, $value, $field = 'accessoryPrice') {
+            if (!in_array($field, array('accessoryPrice', 'accessoryPrice2'), true)) {
+                return false;
+            }
             $this->db->where('id', (int) $id);
-            $this->db->update($this->primary_table, array('accessoryPrice' => max(0, (int) $value)));
+            $this->db->update($this->primary_table, array($field => max(0, (int) $value)));
             return true;
         }
 
-        /** Sửa nhà cung cấp linh kiện 1 phiếu tại chỗ (chỉ cột manufactory & useAccessories) */
-        public function setSupplier($id, $manufactory, $useAccessories) {
+        /** Sửa nhà cung cấp linh kiện 1 phiếu tại chỗ (manufactory + useAccessories, hoặc manufactory2) */
+        public function setSupplier($id, $manufactory, $useAccessories, $field = 'manufactory') {
+            if (!in_array($field, array('manufactory', 'manufactory2'), true)) {
+                return false;
+            }
+            $update = array($field => (string) $manufactory);
+            if ($field === 'manufactory') {
+                $update['useAccessories'] = (int) $useAccessories;
+            }
             $this->db->where('id', (int) $id);
-            $this->db->update($this->primary_table, array(
-                'manufactory' => (string) $manufactory,
-                'useAccessories' => (int) $useAccessories,
-            ));
+            $this->db->update($this->primary_table, $update);
             return true;
         }
 

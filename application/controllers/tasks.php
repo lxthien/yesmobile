@@ -161,6 +161,8 @@
             $task->note = '';
             $task->manufactory = '';
             $task->accessoryPrice = 0;
+            $task->manufactory2 = '';
+            $task->accessoryPrice2 = 0;
             $task->features = '';
             $task->phieu = '';
             $task->khachMuonMay = '';
@@ -237,6 +239,9 @@
                 // Giá linh kiện (tổng giá LK + phí ship): chỉ giữ chữ số, bỏ dấu phẩy/chấm
                 $accessoryPrice = preg_replace('/[^\d]/', '', (string) $this->input->post('accessoryPrice'));
                 $task['accessoryPrice'] = $accessoryPrice === '' ? 0 : (int) $accessoryPrice;
+                $task['manufactory2'] = trim((string) $this->input->post('manufactory2'));
+                $accessoryPrice2 = preg_replace('/[^\d]/', '', (string) $this->input->post('accessoryPrice2'));
+                $task['accessoryPrice2'] = $accessoryPrice2 === '' ? 0 : (int) $accessoryPrice2;
                 $task['features'] = taskMergeFeatures($this->input->post('features'), $this->input->post('featureFlags'));
                 $task['phieu'] = $this->input->post('phieu');
                 $task['khachMuonMay'] = $this->input->post('khachMuonMay');
@@ -599,9 +604,28 @@
                 $allSupplierTasks = $this->task_model->statsSupplierTasks($from->format('Y-m-d H:i:s'), $to->format('Y-m-d H:i:s'), $shop);
                 $filtered = array();
                 foreach ($allSupplierTasks as $row) {
-                    $sid = $this->task_category_model->resolveSupplierId($row->manufactory);
-                    if (!isset($supplierNames[$sid])) $sid = $otherSupplierId;
-                    if ($sid === $detailSupplier) {
+                    $matched = false;
+                    $supplierAcc = 0;
+                    $hasSup1 = ((int) $row->useAccessories === 2 || trim((string) $row->manufactory) !== '');
+                    if ($hasSup1) {
+                        $sid1 = $this->task_category_model->resolveSupplierId($row->manufactory);
+                        if (!isset($supplierNames[$sid1])) $sid1 = $otherSupplierId;
+                        if ($sid1 === $detailSupplier) {
+                            $matched = true;
+                            $supplierAcc += (float) $row->accessoryPrice;
+                        }
+                    }
+                    $hasSup2 = (trim((string) $row->manufactory2) !== '' || (int) $row->accessoryPrice2 > 0);
+                    if ($hasSup2) {
+                        $sid2 = $this->task_category_model->resolveSupplierId($row->manufactory2);
+                        if (!isset($supplierNames[$sid2])) $sid2 = $otherSupplierId;
+                        if ($sid2 === $detailSupplier) {
+                            $matched = true;
+                            $supplierAcc += (float) $row->accessoryPrice2;
+                        }
+                    }
+                    if ($matched) {
+                        $row->supplierAccessoryPrice = $supplierAcc;
                         $filtered[] = $row;
                     }
                 }
@@ -742,36 +766,44 @@
         public function setAccessoryPrice() {
             $this->_requireAdminShop();
             $id = (int) $this->input->post('id');
+            $field = (string) $this->input->post('field');
+            if (!in_array($field, array('accessoryPrice', 'accessoryPrice2'), true)) {
+                $field = 'accessoryPrice';
+            }
             $value = (int) preg_replace('/[^\d]/', '', (string) $this->input->post('value'));
             $ok = false;
             if ($this->input->server('REQUEST_METHOD') === 'POST' && $id > 0) {
                 $task = $this->task_model->read_by_id($id);
                 if ($task) {
-                    $old = (int) $task->accessoryPrice;
-                    $ok = $this->task_model->setAccessoryPrice($id, $value);
+                    $old = isset($task->$field) ? (int) $task->$field : 0;
+                    $ok = $this->task_model->setAccessoryPrice($id, $value, $field);
                     if ($ok && $old !== $value) {
                         $createDate = new DateTime(date('Y-m-d H:i:s'));
                         $createDate->setTimezone(new DateTimeZone('UTC'));
                         $this->tasks_histories_model->add(array(
                             'user_id' => $this->ion_auth->user()->row()->id,
                             'task_id' => $id,
-                            'tracks' => json_encode(array('accessoryPrice' => array('from' => (string) $old, 'to' => $value))),
+                            'tracks' => json_encode(array($field => array('from' => (string) $old, 'to' => $value))),
                             'created' => $createDate->format('Y-m-d H:i:s'),
                         ));
                     }
                 }
             }
             $this->output->set_content_type('application/json');
-            echo json_encode(array('ok' => (bool) $ok, 'value' => $value));
+            echo json_encode(array('ok' => (bool) $ok, 'value' => $value, 'field' => $field));
         }
 
         /**
          * Trang Doanh thu theo ngày: bổ sung / đổi nhà cung cấp linh kiện tại chỗ (AJAX).
-         * Chỉ đổi manufactory & useAccessories, không đổi ngày giao máy hay bảo hành; có ghi lịch sử chỉnh sửa.
+         * Chỉ đổi manufactory & useAccessories (hoặc manufactory2), không đổi ngày giao máy hay bảo hành; có ghi lịch sử chỉnh sửa.
          */
         public function setSupplier() {
             $this->_requireAdminShop();
             $id = (int) $this->input->post('id');
+            $field = (string) $this->input->post('field');
+            if (!in_array($field, array('manufactory', 'manufactory2'), true)) {
+                $field = 'manufactory';
+            }
             $value = trim((string) $this->input->post('value'));
             if (function_exists('mb_substr')) {
                 $value = mb_substr($value, 0, 255, 'UTF-8');
@@ -782,14 +814,17 @@
             if ($this->input->server('REQUEST_METHOD') === 'POST' && $id > 0) {
                 $task = $this->task_model->read_by_id($id);
                 if ($task) {
-                    $oldManufactory = (string) $task->manufactory;
+                    $oldManufactory = isset($task->$field) ? (string) $task->$field : '';
                     $oldUseAccessories = (int) $task->useAccessories;
-                    $newUseAccessories = $value !== '' ? 2 : ($oldUseAccessories === 2 ? 0 : $oldUseAccessories);
-                    $ok = $this->task_model->setSupplier($id, $value, $newUseAccessories);
+                    $newUseAccessories = $oldUseAccessories;
+                    if ($field === 'manufactory') {
+                        $newUseAccessories = $value !== '' ? 2 : ($oldUseAccessories === 2 ? 0 : $oldUseAccessories);
+                    }
+                    $ok = $this->task_model->setSupplier($id, $value, $newUseAccessories, $field);
                     if ($ok && ($oldManufactory !== $value || $oldUseAccessories !== $newUseAccessories)) {
                         $tracks = array();
                         if ($oldManufactory !== $value) {
-                            $tracks['manufactory'] = array('from' => $oldManufactory, 'to' => $value);
+                            $tracks[$field] = array('from' => $oldManufactory, 'to' => $value);
                         }
                         if ($oldUseAccessories !== $newUseAccessories) {
                             $tracks['useAccessories'] = array('from' => (string) $oldUseAccessories, 'to' => (string) $newUseAccessories);
@@ -806,7 +841,7 @@
                 }
             }
             $this->output->set_content_type('application/json');
-            echo json_encode(array('ok' => (bool) $ok, 'value' => $value));
+            echo json_encode(array('ok' => (bool) $ok, 'value' => $value, 'field' => $field));
         }
 
         public function setCategory() {

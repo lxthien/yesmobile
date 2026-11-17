@@ -134,50 +134,66 @@
                                         <textarea class="form-control" name="notePrivate"><?php echo $task->notePrivate; ?></textarea>
                                     </div>
                                 </div>
+                                <div class="form-group task-flags-group">
+                                    <label class="control-label col-lg-2"></label>
+                                    <div class="col-lg-10">
+                                        <label class="checkbox-inline no-padding-left">
+                                            <input class="uniform" type="checkbox" name="phieu" value="1" <?php echo $task->phieu == 1 ? 'checked=""' : ''; ?>><span style="color:red; font-weight: bold;">Không phiếu</span>
+                                        </label>
+                                        <label class="checkbox-inline no-padding-left">
+                                            <input class="uniform" type="checkbox" name="khachMuonMay" value="1" <?php echo $task->khachMuonMay == 1 ? 'checked=""' : ''; ?>><span style="color:red; font-weight: bold;">Khách mượn máy cửa hàng</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <?php
+                                    $supplierOptions = isset($suppliers) && is_array($suppliers) ? $suppliers : array();
+                                    $renderSupplierSelect = function ($fieldName, $currentVal, $placeholder) use ($supplierOptions) {
+                                        $currentVal = trim((string) $currentVal);
+                                        $matched = false;
+                                        echo '<select class="form-control" name="' . $fieldName . '">';
+                                        echo '<option value="">' . $placeholder . '</option>';
+                                        foreach ($supplierOptions as $sup) {
+                                            $selected = ($currentVal !== '' && mb_strtolower($currentVal, 'UTF-8') === mb_strtolower(trim($sup->name), 'UTF-8'));
+                                            if ($selected) $matched = true;
+                                            $esc = htmlspecialchars($sup->name, ENT_QUOTES, 'UTF-8');
+                                            echo '<option value="' . $esc . '"' . ($selected ? ' selected' : '') . '>' . $esc . '</option>';
+                                        }
+                                        if ($currentVal !== '' && !$matched) {
+                                            $esc = htmlspecialchars($currentVal, ENT_QUOTES, 'UTF-8');
+                                            echo '<option value="' . $esc . '" selected>' . $esc . '</option>';
+                                        }
+                                        echo '</select>';
+                                    };
+                                ?>
                                 <div class="form-group dat-linh-kien">
                                     <label class="control-label col-lg-2">Đặt linh kiện</label>
                                     <div class="col-lg-10">
-                                        <div class="checkbox no-padding-left">
-                                            <label><input class="uniform" type="radio" name="useAccessories" value="1" <?php echo $task->useAccessories == 1 ? 'checked=""' : ''; ?>>&nbsp; Có</label>
-                                        </div>
-                                        <div class="checkbox no-padding-left">
-                                            <label><input class="uniform" type="radio" name="useAccessories" value="0" <?php echo $task->useAccessories == 0 ? 'checked=""' : ''; ?>>&nbsp; Không</label>
-                                        </div>
-                                        <div class="checkbox no-padding-left">
-                                            <label>
-                                                <input class="uniform" type="radio" name="useAccessories" value="2" <?php echo $task->useAccessories == 2 ? 'checked=""' : ''; ?>><span>&nbsp; Đã đặt hàng</span>
-                                                <?php
-                                                    $currentManufactory = trim((string) $task->manufactory);
-                                                    $matchedSupplier = false;
-                                                    $supplierOptions = isset($suppliers) && is_array($suppliers) ? $suppliers : array();
-                                                ?>
-                                                <select class="form-control" name="manufactory">
-                                                    <option value="">-- Chọn nhà cung cấp --</option>
-                                                    <?php foreach ($supplierOptions as $sup):
-                                                        $selected = ($currentManufactory !== '' && mb_strtolower($currentManufactory, 'UTF-8') === mb_strtolower(trim($sup->name), 'UTF-8'));
-                                                        if ($selected) $matchedSupplier = true;
-                                                    ?>
-                                                    <option value="<?php echo htmlspecialchars($sup->name, ENT_QUOTES, 'UTF-8'); ?>" <?php echo $selected ? 'selected' : ''; ?>><?php echo htmlspecialchars($sup->name, ENT_QUOTES, 'UTF-8'); ?></option>
-                                                    <?php endforeach; ?>
-                                                    <?php if ($currentManufactory !== '' && !$matchedSupplier): ?>
-                                                    <option value="<?php echo htmlspecialchars($currentManufactory, ENT_QUOTES, 'UTF-8'); ?>" selected><?php echo htmlspecialchars($currentManufactory, ENT_QUOTES, 'UTF-8'); ?></option>
-                                                    <?php endif; ?>
-                                                </select>
-                                            </label>
-                                        </div>
-                                        <div class="checkbox no-padding-left accessory-price">
-                                            <label>
-                                                <span>Giá linh kiện</span>
-                                                <input class="form-control price-input" type="text" name="accessoryPrice" value="<?php echo !empty($task->accessoryPrice) ? number_format($task->accessoryPrice) : ''; ?>" placeholder="Tổng giá LK và phí ship">
-                                            </label>
-                                        </div>
-                                        <div class="checkbox">
-                                            <label>
-                                                <input class="uniform" type="checkbox" name="phieu" value="1" <?php echo $task->phieu == 1 ? 'checked=""' : ''; ?>><span style="color:red; font-weight: bold;">Không phiếu</span>
-                                            </label>
-                                            <label>
-                                                <input class="uniform" type="checkbox" name="khachMuonMay" value="1" <?php echo $task->khachMuonMay == 1 ? 'checked=""' : ''; ?>><span style="color:red; font-weight: bold;">Khách mượn máy cửa hàng</span>
-                                            </label>
+                                        <div class="accessories-layout">
+                                            <div class="accessories-radios">
+                                                <div class="checkbox no-padding-left">
+                                                    <label><input class="uniform" type="radio" name="useAccessories" value="1" <?php echo $task->useAccessories == 1 ? 'checked=""' : ''; ?>>&nbsp; Có</label>
+                                                </div>
+                                                <div class="checkbox no-padding-left">
+                                                    <label><input class="uniform" type="radio" name="useAccessories" value="0" <?php echo $task->useAccessories == 0 ? 'checked=""' : ''; ?>>&nbsp; Không</label>
+                                                </div>
+                                                <div class="checkbox no-padding-left">
+                                                    <label><input class="uniform" type="radio" name="useAccessories" value="2" <?php echo $task->useAccessories == 2 ? 'checked=""' : ''; ?>>&nbsp; Đã đặt hàng</label>
+                                                </div>
+                                            </div>
+                                            <div class="accessories-suppliers">
+                                                <div class="supplier-row">
+                                                    <span class="supplier-label">NCC 1</span>
+                                                    <?php $renderSupplierSelect('manufactory', $task->manufactory, '-- Chọn NCC 1 --'); ?>
+                                                    <span class="supplier-price-label">Giá LK 1</span>
+                                                    <input class="form-control price-input" type="text" name="accessoryPrice" value="<?php echo !empty($task->accessoryPrice) ? number_format($task->accessoryPrice) : ''; ?>" placeholder="Tổng giá LK và phí ship">
+                                                </div>
+                                                <div class="supplier-row supplier2-row">
+                                                    <span class="supplier-label">NCC 2</span>
+                                                    <?php $renderSupplierSelect('manufactory2', isset($task->manufactory2) ? $task->manufactory2 : '', '-- Chọn NCC 2 --'); ?>
+                                                    <span class="supplier-price-label">Giá LK 2</span>
+                                                    <input class="form-control price-input" type="text" name="accessoryPrice2" value="<?php echo !empty($task->accessoryPrice2) ? number_format($task->accessoryPrice2) : ''; ?>" placeholder="Tổng giá LK và phí ship">
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>

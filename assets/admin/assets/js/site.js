@@ -145,6 +145,7 @@ $(document).ready(function() {
             if (val === ($sel.attr('data-saved') || '')) return;
             var $cell = $sel.closest('td');
             var $status = $cell.find('.revenue-lk-status');
+            var field = $sel.attr('data-field') || 'manufactory';
             $status.attr('class', 'revenue-lk-status').text('Đang lưu…');
             $.ajax({
                 url: $sel.attr('data-url'),
@@ -152,6 +153,7 @@ $(document).ready(function() {
                 dataType: 'json',
                 data: {
                     id: $sel.attr('data-id'),
+                    field: field,
                     value: val
                 }
             }).done(function(res) {
@@ -160,7 +162,7 @@ $(document).ready(function() {
                     return;
                 }
                 $sel.attr('data-saved', res.value);
-                if (res.value !== '') {
+                if (field === 'manufactory' && res.value !== '') {
                     $cell.find('.revenue-lksn-order').remove();
                 }
                 $status.attr('class', 'revenue-lk-status revenue-lk-ok').text('Đã lưu ✓');

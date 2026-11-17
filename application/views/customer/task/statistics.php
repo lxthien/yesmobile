@@ -119,9 +119,15 @@
                             </div>
                             <?php
                                 $renderDetailTable = function ($tasks, $showCode) use ($h, $money, $select, $brands, $repairs) {
+                                    $rowAccPrice = function ($t) {
+                                        if (isset($t->supplierAccessoryPrice)) {
+                                            return (float) $t->supplierAccessoryPrice;
+                                        }
+                                        return (float) $t->accessoryPrice + (float) (isset($t->accessoryPrice2) ? $t->accessoryPrice2 : 0);
+                                    };
                                     $sumAccessory = 0;
                                     foreach ($tasks as $t) {
-                                        $sumAccessory += (float) $t->accessoryPrice;
+                                        $sumAccessory += $rowAccPrice($t);
                                     }
                             ?>
                             <table class="table table-bordered table-condensed table-striped table-hover table-data stats-detail-table">
@@ -149,7 +155,7 @@
                                         <td><?php echo $select('brandId', $brands, $row->brandId, $row->id); ?></td>
                                         <td><?php echo $select('repairCategoryId', $repairs, $row->repairCategoryId, $row->id); ?></td>
                                         <td class="num"><?php echo taskNoRepairLabel($row->technicalFinish) != '' ? '<span style="color:red;">' . taskNoRepairLabel($row->technicalFinish) . '</span>' : (is_numeric($row->phonePrice) ? number_format($row->phonePrice) : $h($row->phonePrice)); ?></td>
-                                        <td class="num"><b><?php echo $money($row->accessoryPrice); ?></b></td>
+                                        <td class="num"><b><?php echo $money($rowAccPrice($row)); ?></b></td>
                                         <td><?php echo $row->shop == 2 ? 'Long Sơn' : 'Vũng Tàu'; ?></td>
                                         <td><a href="<?php echo base_url('tasks/edit/' . $row->id); ?>" target="_blank">Sửa phiếu</a> <span class="uc-status"></span></td>
                                     </tr>
