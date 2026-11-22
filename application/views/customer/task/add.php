@@ -33,8 +33,9 @@
                                             if ((int) $it->shop !== $curShopVal && !$isSelected) continue;
                                             $qty = (int) $it->quantity;
                                             $outOfStock = ($qty <= 0 && !$isSelected);
-                                            $qtyText = $qty > 0 ? ('Tồn: ' . $qty) : 'Hết hàng';
-                                            $label = htmlspecialchars($it->name, ENT_QUOTES, 'UTF-8') . ' (' . $qtyText . ', Giá: ' . number_format($it->importPrice) . ')';
+                                            $qtyText = $qty > 0 ? ('Kho: ' . $qty) : 'Hết hàng';
+                                            $meta = '(' . $qtyText . ', giá ' . number_format($it->importPrice) . ')';
+                                            $label = htmlspecialchars($it->name, ENT_QUOTES, 'UTF-8') . ' ' . $meta;
                                             echo '<option value="' . (int) $it->id . '"'
                                                 . ' data-cat="' . (int) $it->categoryId . '"'
                                                 . ' data-shop="' . (int) $it->shop . '"'
@@ -42,6 +43,7 @@
                                                 . ' data-sell="' . (int) $it->sellPrice . '"'
                                                 . ' data-qty="' . $qty . '"'
                                                 . ' data-name="' . htmlspecialchars($it->name, ENT_QUOTES, 'UTF-8') . '"'
+                                                . ' data-meta="' . htmlspecialchars($meta, ENT_QUOTES, 'UTF-8') . '"'
                                                 . ($isSelected ? ' data-current="1" selected' : '')
                                                 . ($outOfStock ? ' disabled' : '')
                                                 . '>' . $label . '</option>';
@@ -88,7 +90,7 @@
                                     <div class="form-group">
                                         <label class="control-label col-lg-2">Tên thiết bị</label>
                                         <div class="col-lg-10">
-                                            <select name="inventoryId" id="saleInvItemSelect" class="form-control">
+                                            <select name="inventoryId" id="saleInvItemSelect" class="chzn-select form-control">
                                                 <option value="0">-- Chọn phụ kiện từ kho --</option>
                                                 <?php $renderInvOptions($curInvId); ?>
                                             </select>
@@ -287,7 +289,7 @@
                                                     <?php endforeach; ?>
                                                 </select>
                                                 <span class="warehouse-sep">-</span>
-                                                <select name="inventoryId" id="invItemSelect" class="form-control">
+                                                <select name="inventoryId" id="invItemSelect" class="chzn-select form-control">
                                                     <option value="0">- Chọn linh kiện -</option>
                                                     <?php $renderInvOptions($curInvId); ?>
                                                 </select>

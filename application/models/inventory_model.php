@@ -75,7 +75,13 @@
             $this->db->order_by('i.shop', 'asc');
             $this->db->order_by('i.name', 'asc');
             $this->db->order_by('i.id', 'asc');
-            return $this->db->get()->result();
+            $rows = $this->db->get()->result();
+            usort($rows, function ($a, $b) {
+                if ((int) $a->catSort !== (int) $b->catSort) return (int) $a->catSort - (int) $b->catSort;
+                if ((int) $a->shop !== (int) $b->shop) return (int) $a->shop - (int) $b->shop;
+                return strnatcasecmp((string) $a->name, (string) $b->name);
+            });
+            return $rows;
         }
 
         public function readItem($id) {
@@ -158,7 +164,12 @@
             }
             $this->db->order_by('i.shop', 'asc');
             $this->db->order_by('i.name', 'asc');
-            return $this->db->get()->result();
+            $rows = $this->db->get()->result();
+            usort($rows, function ($a, $b) {
+                if ((int) $a->shop !== (int) $b->shop) return (int) $a->shop - (int) $b->shop;
+                return strnatcasecmp((string) $a->name, (string) $b->name);
+            });
+            return $rows;
         }
     }
 ?>

@@ -182,40 +182,87 @@ $(document).ready(function() {
         var $salePhoneType = $('#salePhoneType');
         var $salePhonePrice = $('#salePhonePrice');
 
+        var formatInvChosen = function($sel) {
+            var $chzn = $sel.next('.chosen-container');
+            if (!$chzn.length) return;
+            var opts = $sel.find('option');
+            $chzn.find('.chosen-results li').each(function() {
+                var $li = $(this);
+                var idx = parseInt($li.attr('data-option-array-index'), 10);
+                if (isNaN(idx) || !opts[idx]) return;
+                var $opt = $(opts[idx]);
+                var name = $opt.attr('data-name');
+                var meta = $opt.attr('data-meta');
+                if (name && meta) {
+                    $li.empty().append($('<b></b>').text(name), ' ', $('<i></i>').text(meta));
+                }
+            });
+            var $selOpt = $sel.find('option:selected');
+            var sName = $selOpt.attr('data-name');
+            var sMeta = $selOpt.attr('data-meta');
+            var $singleSpan = $chzn.find('.chosen-single span');
+            if (sName && sMeta && $selOpt.val() !== '0') {
+                $singleSpan.empty().append($('<b></b>').text(sName), ' ', $('<i></i>').text(sMeta));
+            }
+        };
+
+        var bindInvChosenFormatting = function($sel) {
+            if (!$sel.length) return;
+            $sel.on('chosen:showing_dropdown change', function() {
+                formatInvChosen($sel);
+            });
+            $sel.parent().on('keyup', '.chosen-search input', function() {
+                setTimeout(function() { formatInvChosen($sel); }, 0);
+            });
+            setTimeout(function() { formatInvChosen($sel); }, 0);
+        };
+
         var syncTaskMode = function() {
             var typeVal = $taskForm.find('input[name="taskType"]:checked').val();
             var isSale = (typeVal === '4');
             if ($repairBox.length && $saleBox.length) {
                 $repairBox.toggle(!isSale).find(':input').prop('disabled', isSale);
                 $saleBox.toggle(isSale).find(':input').prop('disabled', !isSale);
+                if ($invItem.length) $invItem.trigger('chosen:updated');
+                if ($saleInvItem.length) $saleInvItem.trigger('chosen:updated');
+                setTimeout(function() {
+                    formatInvChosen($invItem);
+                    formatInvChosen($saleInvItem);
+                }, 0);
             }
         };
         $taskForm.on('change', 'input[name="taskType"]', syncTaskMode);
         syncTaskMode();
 
         if ($invCat.length && $invItem.length) {
+            var $invAllOptions = $invItem.find('option').clone();
             var filterInvItems = function() {
                 var catId = $invCat.val() || '0';
                 var selectedVal = $invItem.val() || '0';
-                $invItem.find('option').each(function() {
-                    var $opt = $(this);
-                    if ($opt.val() === '0') {
-                        $opt.show().prop('disabled', false);
-                        return;
+                $invItem.empty();
+                $invAllOptions.each(function() {
+                    var $opt = $(this).clone();
+                    if ($opt.val() === '0' || catId === '0' || $opt.attr('data-cat') === catId) {
+                        var outOfStock = ($opt.val() !== '0' && parseInt($opt.attr('data-qty') || '0', 10) <= 0 && $opt.attr('data-current') !== '1');
+                        $opt.prop('disabled', outOfStock);
+                        $invItem.append($opt);
                     }
-                    var match = (catId === '0' || $opt.attr('data-cat') === catId);
-                    var outOfStock = (parseInt($opt.attr('data-qty') || '0', 10) <= 0 && $opt.attr('data-current') !== '1');
-                    $opt.toggle(match).prop('disabled', !match || outOfStock);
                 });
-                if (selectedVal !== '0' && $invItem.find('option[value="' + selectedVal + '"]').prop('disabled')) {
+                if (selectedVal !== '0' && $invItem.find('option[value="' + selectedVal + '"]:not(:disabled)').length) {
+                    $invItem.val(selectedVal);
+                } else {
                     $invItem.val('0');
                 }
+                $invItem.trigger('chosen:updated');
+                formatInvChosen($invItem);
             };
             $invCat.on('change', filterInvItems);
-            filterInvItems();
+            bindInvChosenFormatting($invItem);
+            setTimeout(filterInvItems, 0);
         }
 
         if ($saleInvItem.length) {
+            bindInvChosenFormatting($saleInvItem);
             $saleInvItem.on('change', function() {
                 var $opt = $(this).find('option:selected');
                 var itemName = $opt.attr('data-name') || '';
@@ -224,6 +271,7 @@ $(document).ready(function() {
                 if (sellPrice > 0) {
                     $salePhonePrice.val(String(sellPrice).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
                 }
+                formatInvChosen($saleInvItem);
             });
         }
     }
