@@ -1191,8 +1191,9 @@
                 $('#taskForm').submit(function (e) {
                     e.preventDefault();
 
-                    // Bắt buộc: Khách hàng, Tên thiết bị, Tình trạng (server cũng kiểm tra lại)
+                    // Bắt buộc: Khách hàng, Tên thiết bị, Tình trạng (bỏ qua ô đang ẩn/disabled khi Bán phụ kiện)
                     var form = $(this), firstError = null;
+                    var isAccessorySale = form.find('input[name="taskType"]:checked').val() == '4';
                     form.find('.required-error').remove();
                     form.find('.form-group.has-error').removeClass('has-error');
                     [
@@ -1200,7 +1201,8 @@
                         ['phoneType', 'Chưa nhập tên thiết bị'],
                         ['phoneStatus', 'Chưa nhập tình trạng máy']
                     ].forEach(function (rule) {
-                        var field = form.find('[name="' + rule[0] + '"]');
+                        var field = form.find('[name="' + rule[0] + '"]:not(:disabled)').first();
+                        if (!field.length) return;
                         var value = $.trim(field.val() || '');
                         if (value !== '' && value !== '0') return;
                         field.closest('.form-group').addClass('has-error');
@@ -1208,7 +1210,7 @@
                         if (!firstError) firstError = field;
                     });
                     // Báo giá chỉ nhập số (phiếu cũ đã lưu chữ mà không sửa ô này thì cho qua, server cũng kiểm tra)
-                    var priceField = form.find('input[name="phonePrice"]');
+                    var priceField = form.find('input[name="phonePrice"]:not(:disabled)').first();
                     var priceValue = $.trim(priceField.val() || '');
                     if (priceField.length && !/^-?[\d,]*$/.test(priceValue) && priceField.val() !== priceField.attr('data-original')) {
                         priceField.closest('.form-group').addClass('has-error');
@@ -1226,22 +1228,23 @@
                     }
 
                     // 4 tình trạng máy không sửa: Không sửa được, Tư vấn không sửa, Không có linh kiện, Khách đổi ý
-                    var technicalFinish = $(this).find('input[name="technicalFinish"]:checked').val();
+                    var technicalFinish = form.find('input[name="technicalFinish"]:not(:disabled):checked').val();
                     var isNoRepair = ['2', '3', '4', '5'].indexOf(technicalFinish) >= 0;
                     // Không thu tiền: 4 tình trạng trên + "Sửa hỗ trợ, không tính phí" (6) + "Bảo hành, không mất phí" (7)
-                    var isNoCharge = isNoRepair || technicalFinish == '6' || technicalFinish == '7';
+                    var isNoCharge = !isAccessorySale && (isNoRepair || technicalFinish == '6' || technicalFinish == '7');
+                    var isDelivered = form.find('input[name="taskStatus"]:not(:disabled)').filter(function () {
+                        return this.type === 'hidden' || this.checked;
+                    }).val() == 1;
 
-                    // Đã giao máy (trừ máy không thu tiền): bắt buộc chọn 1 hình thức thanh toán
-                    if ( $(this).find('input[name="taskStatus"]:checked').val() == 1
-                        && !isNoCharge
-                        && $(this).find('input[name="paymentMethod"]:checked').length == 0 ) {
+                    // Đã giao máy / Bán phụ kiện (trừ máy không thu tiền): bắt buộc chọn 1 hình thức thanh toán
+                    if (isDelivered && !isNoCharge && form.find('input[name="paymentMethod"]:not(:disabled):checked').length == 0) {
                         alert('Vui lòng chọn hình thức thanh toán: Chuyển khoản hoặc Tiền mặt.');
                         return;
                     }
 
-                    if ( $(this).find('input[name="taskStatus"]:checked').val() == 1 ) {
+                    if (isDelivered && !isAccessorySale) {
                         // Máy không sửa hoặc "Sửa hỗ trợ, không tính phí" / "Bảo hành, không mất phí": không yêu cầu nhập ngày bảo hành
-                        if (isNoCharge || $(this).find('input[name="timeWarranty"]').val() != 0) {
+                        if (isNoCharge || form.find('input[name="timeWarranty"]:not(:disabled)').val() != 0) {
                             e.currentTarget.submit();
                         } else {
                             $('#confirmDialog').dialog('open');

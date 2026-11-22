@@ -13,11 +13,63 @@
                             <form class="form-horizontal" action="<?php echo base_url().'tasks/save'; ?>" method="post" id="taskForm">
                                 <input type="hidden" name="id" value="<?php echo $task->id; ?>">
                                 <input type="hidden" name="action" value="save" />
-                                <!-- Hàng 1: Khách hàng + Loại yêu cầu -->
+                                <?php
+                                    $curTaskType = (int) ($task->taskType ? $task->taskType : 1);
+                                    $isAccessorySale = ($curTaskType === 4);
+                                    $invCategoriesList = isset($inventoryCategories) && is_array($inventoryCategories) ? $inventoryCategories : array();
+                                    $invItemsList = isset($inventoryItems) && is_array($inventoryItems) ? $inventoryItems : array();
+                                    $curInvId = isset($task->inventoryId) ? (int) $task->inventoryId : 0;
+                                    $curInvCatId = 0;
+                                    foreach ($invItemsList as $it) {
+                                        if ((int) $it->id === $curInvId) {
+                                            $curInvCatId = (int) $it->categoryId;
+                                            break;
+                                        }
+                                    }
+                                    $curShopVal = isset($task->shop) && $task->shop ? (int) $task->shop : (isset($currentShop) ? (int) $currentShop : 1);
+                                    $renderInvOptions = function ($selectedId) use ($invItemsList, $curShopVal) {
+                                        foreach ($invItemsList as $it) {
+                                            $isSelected = ((int) $it->id === (int) $selectedId);
+                                            if ((int) $it->shop !== $curShopVal && !$isSelected) continue;
+                                            $qty = (int) $it->quantity;
+                                            $outOfStock = ($qty <= 0 && !$isSelected);
+                                            $qtyText = $qty > 0 ? ('Tồn: ' . $qty) : 'Hết hàng';
+                                            $label = htmlspecialchars($it->name, ENT_QUOTES, 'UTF-8') . ' (' . $qtyText . ', Giá: ' . number_format($it->importPrice) . ')';
+                                            echo '<option value="' . (int) $it->id . '"'
+                                                . ' data-cat="' . (int) $it->categoryId . '"'
+                                                . ' data-shop="' . (int) $it->shop . '"'
+                                                . ' data-import="' . (int) $it->importPrice . '"'
+                                                . ' data-sell="' . (int) $it->sellPrice . '"'
+                                                . ' data-qty="' . $qty . '"'
+                                                . ' data-name="' . htmlspecialchars($it->name, ENT_QUOTES, 'UTF-8') . '"'
+                                                . ($isSelected ? ' data-current="1" selected' : '')
+                                                . ($outOfStock ? ' disabled' : '')
+                                                . '>' . $label . '</option>';
+                                        }
+                                    };
+                                ?>
+                                <!-- Hàng 1: Loại yêu cầu (radio) + Khách hàng -->
                                 <div class="form-group">
-                                    <label class="control-label col-lg-2">Khách hàng</label>
+                                    <label class="control-label col-lg-2">Loại yêu cầu</label>
                                     <div class="col-lg-10">
                                         <div class="task-form-inline">
+                                            <div class="tfi-field task-type-radios">
+                                                <label class="radio-inline">
+                                                    <input type="radio" name="taskType" value="1" <?php echo ($curTaskType === 1 || !in_array($curTaskType, array(1, 2, 3, 4), true)) ? 'checked' : ''; ?>> Sửa phần cứng
+                                                </label>
+                                                <?php if ($curTaskType === 2): ?>
+                                                <label class="radio-inline"><input type="radio" name="taskType" value="2" checked> Sửa lấy ngay</label>
+                                                <?php elseif ($curTaskType === 3): ?>
+                                                <label class="radio-inline"><input type="radio" name="taskType" value="3" checked> Sửa phần mềm</label>
+                                                <?php endif; ?>
+                                                <label class="radio-inline">
+                                                    <input type="radio" name="taskType" value="4" <?php echo $curTaskType === 4 ? 'checked' : ''; ?>> Bán phụ kiện
+                                                </label>
+                                                <label class="radio-inline task-type-disabled" title="Tính năng sẽ bổ sung sau">
+                                                    <input type="radio" name="taskType" value="5" disabled> Bán máy
+                                                </label>
+                                            </div>
+                                            <label class="tfi-label">Khách hàng</label>
                                             <div class="tfi-field tfi-customer">
                                                 <select class="chzn-select form-control" name="customer_id">
                                                     <option value="">Nhập tên hoặc điện thoại để tìm kiếm khách hàng</option>
@@ -26,18 +78,50 @@
                                                     <?php endforeach; ?>
                                                 </select>
                                             </div>
-                                            <label class="tfi-label">Loại yêu cầu</label>
-                                            <div class="tfi-field">
-                                                <select class="form-control" name="taskType">
-                                                    <option value="1" <?php echo $task->taskType == 1 ? 'selected="selected"' : ''; ?>>Sửa phần cứng</option>
-                                                    <option value="2" <?php echo $task->taskType == 2 ? 'selected="selected"' : ''; ?>>Sửa lấy ngay</option>
-                                                    <option value="3" <?php echo $task->taskType == 3 ? 'selected="selected"' : ''; ?>>Sửa phần mềm</option>
-                                                    <option value="4" <?php echo $task->taskType == 4 ? 'selected="selected"' : ''; ?>>Bán phụ kiện</option>
-                                                </select>
-                                            </div>
                                         </div>
                                     </div>
                                 </div>
+                                <div class="task-accessory-sale-fields" style="<?php echo $isAccessorySale ? '' : 'display:none;'; ?>">
+                                    <input type="hidden" name="taskStatus" value="1">
+                                    <input type="hidden" name="technicalFinish" value="1">
+                                    <input type="hidden" name="phoneType" id="salePhoneType" value="<?php echo htmlspecialchars((string) $task->phoneType, ENT_QUOTES, 'UTF-8'); ?>">
+                                    <div class="form-group">
+                                        <label class="control-label col-lg-2">Tên thiết bị</label>
+                                        <div class="col-lg-10">
+                                            <select name="inventoryId" id="saleInvItemSelect" class="form-control">
+                                                <option value="0">-- Chọn phụ kiện từ kho --</option>
+                                                <?php $renderInvOptions($curInvId); ?>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="control-label col-lg-2">Báo giá</label>
+                                        <div class="col-lg-10">
+                                            <?php $salePriceVal = preg_match('/^-?\d+$/', (string) $task->phonePrice) ? number_format($task->phonePrice) : $task->phonePrice; ?>
+                                            <input name="phonePrice" id="salePhonePrice" class="form-control price-input" type="text" placeholder="Báo giá" value="<?php echo $salePriceVal; ?>"/>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="control-label col-lg-2">&nbsp;</label>
+                                        <div class="col-lg-10">
+                                            <input type="hidden" name="paymentMethod" value="">
+                                            <div class="payment-methods">
+                                                <?php foreach (taskPaymentOptions() as $paymentCode => $paymentLabel) { ?>
+                                                <label class="checkbox-inline">
+                                                    <input class="radio-uncheckable" type="radio" name="paymentMethod" value="<?php echo $paymentCode; ?>" <?php echo isset($task->paymentMethod) && $task->paymentMethod == $paymentCode ? 'checked=""' : ''; ?>> <?php echo $paymentLabel; ?>
+                                                </label>
+                                                <?php } ?>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="control-label col-lg-2">Thời gian bảo hành (Ngày)</label>
+                                        <div class="col-lg-10">
+                                            <input name="timeWarranty" id="saleTimeWarranty" class="form-control" type="text" placeholder="Thời gian bảo hành (Ngày)" value="<?php echo $task->timeWarranty ? $task->timeWarranty : ''; ?>"/>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="task-repair-fields" style="<?php echo $isAccessorySale ? 'display:none;' : ''; ?>">
                                 <div class="form-group">
                                     <label for="pass1" class="control-label col-lg-2">Tên thiết bị</label>
                                     <div class="col-lg-10">
@@ -166,7 +250,7 @@
                                     };
                                 ?>
                                 <div class="form-group dat-linh-kien">
-                                    <label class="control-label col-lg-2">Đặt linh kiện</label>
+                                    <label class="control-label col-lg-2">Đặt linh kiện mới</label>
                                     <div class="col-lg-10">
                                         <div class="accessories-layout">
                                             <div class="accessories-radios">
@@ -193,6 +277,20 @@
                                                     <span class="supplier-price-label">Giá LK 2</span>
                                                     <input class="form-control price-input" type="text" name="accessoryPrice2" value="<?php echo !empty($task->accessoryPrice2) ? number_format($task->accessoryPrice2) : ''; ?>" placeholder="Tổng giá LK và phí ship">
                                                 </div>
+                                            </div>
+                                            <div class="accessories-warehouse">
+                                                <span class="warehouse-label">Linh kiện trong kho</span>
+                                                <select id="invCategorySelect" class="form-control">
+                                                    <option value="0">Chọn danh mục LK</option>
+                                                    <?php foreach ($invCategoriesList as $cat): ?>
+                                                    <option value="<?php echo (int) $cat->id; ?>" <?php echo $curInvCatId === (int) $cat->id ? 'selected' : ''; ?>><?php echo htmlspecialchars($cat->name, ENT_QUOTES, 'UTF-8'); ?></option>
+                                                    <?php endforeach; ?>
+                                                </select>
+                                                <span class="warehouse-sep">-</span>
+                                                <select name="inventoryId" id="invItemSelect" class="form-control">
+                                                    <option value="0">- Chọn linh kiện -</option>
+                                                    <?php $renderInvOptions($curInvId); ?>
+                                                </select>
                                             </div>
                                         </div>
                                     </div>
@@ -290,6 +388,7 @@
                                         <input name="timeWarranty" class="form-control" type="text" placeholder="Thời gian bảo hành (Ngày)" value="<?php echo $task->timeWarranty ? $task->timeWarranty : ''; // 0 (chưa nhập) hiện ô trống, khi lưu vẫn là 0 ?>"/>
                                     </div>
                                 </div>
+                                </div><!-- /.task-repair-fields -->
                                 <div class="form-group">
                                     <div class="col-lg-2">&nbsp;</div>
                                     <div class="col-lg-10">

@@ -215,10 +215,93 @@
                                     <?php endif; ?>
                                 </div>
                             </div>
+                            <div class="row stats-supplier-row" id="kho-linh-kien">
+                                <div class="col-lg-4">
+                                    <h4 class="stats-title">Kho linh kiện / Phụ kiện <a class="stats-card-link" href="<?php echo base_url('tasks/inventory'); ?>" style="font-size:12px;font-weight:normal;float:right;">Quản lý kho &raquo;</a></h4>
+                                    <table class="table table-bordered table-condensed table-striped table-hover table-data stats-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Loại linh kiện/Phụ kiện</th>
+                                                <th class="num">Số lượng</th>
+                                                <th class="num">Tổng chi phí linh kiện</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php if (empty($byInventory)): ?>
+                                            <tr>
+                                                <td colspan="3" class="center">Chưa có dữ liệu kho.</td>
+                                            </tr>
+                                            <?php else: ?>
+                                            <?php foreach ($byInventory as $cid => $row): ?>
+                                            <tr class="<?php echo ($detailInvCat === $cid) ? 'stats-active' : ''; ?>">
+                                                <td><a href="<?php echo $statsUrl(array('invCat' => $cid)); ?>#kho-linh-kien"><?php echo $h(isset($invCategoryNames[$cid]) ? $invCategoryNames[$cid] : 'Khác'); ?></a></td>
+                                                <td class="num"><b><?php echo $money($row['totalQty']); ?></b></td>
+                                                <td class="num"><?php echo $money($row['totalValue']); ?></td>
+                                            </tr>
+                                            <?php endforeach; ?>
+                                            <tr class="stats-total">
+                                                <td>Tổng</td>
+                                                <td class="num"><?php echo $money($inventorySummary['totalQty']); ?></td>
+                                                <td class="num"><?php echo $money($inventorySummary['totalValue']); ?></td>
+                                            </tr>
+                                            <?php endif; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="col-lg-8">
+                                    <?php if ($detailInvCat !== null && $detailInvItems !== null): ?>
+                                    <h4 class="stats-title">
+                                        Danh sách: <?php echo $h(isset($invCategoryNames[$detailInvCat]) ? $invCategoryNames[$detailInvCat] : 'Khác'); ?>
+                                        <a class="stats-close" href="<?php echo $statsUrl(); ?>#kho-linh-kien">Đóng</a>
+                                    </h4>
+                                    <table class="table table-bordered table-condensed table-striped table-hover table-data stats-detail-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Tên thiết bị</th>
+                                                <th class="num">Số lượng</th>
+                                                <th class="num">Giá linh kiện</th>
+                                                <th class="num">Tổng cộng</th>
+                                                <th>Cửa hàng</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php if (empty($detailInvItems)): ?>
+                                            <tr><td colspan="5" class="center">Không có mặt hàng nào trong mục này.</td></tr>
+                                            <?php else: ?>
+                                            <?php
+                                                $invDetailQty = 0;
+                                                $invDetailVal = 0;
+                                                foreach ($detailInvItems as $it):
+                                                    $invDetailQty += (int) $it->quantity;
+                                                    $invDetailVal += (float) $it->totalValue;
+                                            ?>
+                                            <tr>
+                                                <td><?php echo $h($it->name); ?></td>
+                                                <td class="num"><b><?php echo $money($it->quantity); ?></b></td>
+                                                <td class="num"><?php echo $money($it->importPrice); ?></td>
+                                                <td class="num"><?php echo $money($it->totalValue); ?></td>
+                                                <td><?php echo $it->shop == 2 ? 'Long Sơn' : 'Vũng Tàu'; ?></td>
+                                            </tr>
+                                            <?php endforeach; ?>
+                                            <tr class="stats-total">
+                                                <td>Tổng cộng</td>
+                                                <td class="num"><?php echo $money($invDetailQty); ?></td>
+                                                <td></td>
+                                                <td class="num"><?php echo $money($invDetailVal); ?></td>
+                                                <td></td>
+                                            </tr>
+                                            <?php endif; ?>
+                                        </tbody>
+                                    </table>
+                                    <?php else: ?>
+                                    <div class="stats-supplier-hint">Bấm vào một loại linh kiện / phụ kiện bên trái để xem chi tiết số lượng và giá trị tồn kho.</div>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
                             <div class="row">
                                 <?php foreach (array(
-                                    array('Theo hạng mục sửa', 'Hạng mục', $byRepair, $repairNames, 'cat'),
                                     array('Theo thương hiệu', 'Thương hiệu', $byBrand, $brandNames, 'brand'),
+                                    array('Theo hạng mục sửa', 'Hạng mục', $byRepair, $repairNames, 'cat'),
                                 ) as $block): list($title, $column, $list, $names, $param) = $block; ?>
                                 <div class="col-lg-6">
                                     <h4 class="stats-title"><?php echo $title; ?></h4>

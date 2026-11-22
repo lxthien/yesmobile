@@ -19,6 +19,7 @@
             'tasks/listtoday' => array('tasks/listToday', 'Doanh thu theo ngày'),
             'tasks/statistics' => array('tasks/statistics', 'Thống kê tháng / năm'),
             'tasks/categories' => array('tasks/categories', 'Danh mục thống kê'),
+            'tasks/inventory' => array('tasks/inventory', 'Quản lý kho'),
         );
     }
 ?>

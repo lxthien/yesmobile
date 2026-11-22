@@ -24,6 +24,7 @@
                 'brand' => 'Thương hiệu',
                 'repair' => 'Hạng mục sửa',
                 'supplier' => 'Nhà cung cấp linh kiện',
+                'inventory' => 'Kho linh kiện / Phụ kiện',
             );
         }
 

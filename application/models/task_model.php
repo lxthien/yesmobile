@@ -2,7 +2,7 @@
     class Task_model extends MY_Model {
         
         var $primary_table = 'tasks';
-        var $fields = array('id', 'code', 'taskName', 'taskType', 'customer_id', 'phoneType', 'phoneTypeCategory', 'phoneImei', 'notePrivate', 'phonePass', 'phonePrice', 'phoneStatus', 'phoneSim', 'warrantyPeriod', 'warrantyPeriodEnd', 'technicalFinish', 'notificationCustomer', 'timeNotificationCustomer', 'quickStatus', 'taskStatus', 'note', 'isCustomerVip', 'timeClosedTask', 'timeWarranty', 'useAccessories', 'createdBy', 'updatedBy', 'shop', 'manufactory', 'manufactory2', 'features', 'phieu', 'khachMuonMay', 'updateNote', 'updateFlags', 'paymentMethod', 'accessoryPrice', 'accessoryPrice2', 'brandId', 'repairCategoryId', 'created', 'updated');
+        var $fields = array('id', 'code', 'taskName', 'taskType', 'customer_id', 'phoneType', 'phoneTypeCategory', 'phoneImei', 'notePrivate', 'phonePass', 'phonePrice', 'phoneStatus', 'phoneSim', 'warrantyPeriod', 'warrantyPeriodEnd', 'technicalFinish', 'notificationCustomer', 'timeNotificationCustomer', 'quickStatus', 'taskStatus', 'note', 'isCustomerVip', 'timeClosedTask', 'timeWarranty', 'useAccessories', 'createdBy', 'updatedBy', 'shop', 'manufactory', 'manufactory2', 'features', 'phieu', 'khachMuonMay', 'updateNote', 'updateFlags', 'paymentMethod', 'accessoryPrice', 'accessoryPrice2', 'inventoryId', 'inventoryPrice', 'inventoryQty', 'brandId', 'repairCategoryId', 'created', 'updated');
         var $required_fields = array('taskType', 'customer_id');
 
         var $primary_key = 'id';
@@ -36,7 +36,7 @@
          * cho khách, nhập vào Giá LK) để trừ vào lợi nhuận (giống trang Doanh thu theo ngày)
          */
         public static function accessorySql() {
-            return 'SUM(accessoryPrice + accessoryPrice2)';
+            return 'SUM(accessoryPrice + accessoryPrice2 + inventoryPrice)';
         }
 
         function __construct() {
@@ -44,7 +44,7 @@
             $this->ensureSecondSupplierColumns();
         }
 
-        /** Tự bổ sung cột manufactory2 & accessoryPrice2 nếu DB chưa chạy database/task_suppliers_2.sql */
+        /** Tự bổ sung cột manufactory2, accessoryPrice2 & inventory* nếu DB chưa chạy file SQL */
         private function ensureSecondSupplierColumns() {
             static $checked = false;
             if ($checked) {
@@ -56,6 +56,15 @@
             }
             if (!$this->db->field_exists('accessoryPrice2', $this->primary_table)) {
                 $this->db->query("ALTER TABLE `{$this->primary_table}` ADD COLUMN `accessoryPrice2` INT(11) NOT NULL DEFAULT 0 AFTER `accessoryPrice`");
+            }
+            if (!$this->db->field_exists('inventoryId', $this->primary_table)) {
+                $this->db->query("ALTER TABLE `{$this->primary_table}` ADD COLUMN `inventoryId` INT(11) NOT NULL DEFAULT 0 AFTER `accessoryPrice2`");
+            }
+            if (!$this->db->field_exists('inventoryPrice', $this->primary_table)) {
+                $this->db->query("ALTER TABLE `{$this->primary_table}` ADD COLUMN `inventoryPrice` INT(11) NOT NULL DEFAULT 0 AFTER `inventoryId`");
+            }
+            if (!$this->db->field_exists('inventoryQty', $this->primary_table)) {
+                $this->db->query("ALTER TABLE `{$this->primary_table}` ADD COLUMN `inventoryQty` INT(11) NOT NULL DEFAULT 0 AFTER `inventoryPrice`");
             }
         }
 

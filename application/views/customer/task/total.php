@@ -41,7 +41,9 @@
                                         // nhưng vẫn cộng giá LK (VD trả lại tiền sửa trước đây cho khách) => trừ vào lợi nhuận
                                         $noCharge = taskNoRepairLabel($row->technicalFinish) != '';
                                         $revenue = $noCharge ? 0 : (float) $row->phonePrice;
-                                        $accessory = (isset($row->accessoryPrice) ? (int) $row->accessoryPrice : 0) + (isset($row->accessoryPrice2) ? (int) $row->accessoryPrice2 : 0);
+                                        $accessory = (isset($row->accessoryPrice) ? (int) $row->accessoryPrice : 0)
+                                            + (isset($row->accessoryPrice2) ? (int) $row->accessoryPrice2 : 0)
+                                            + (isset($row->inventoryPrice) ? (int) $row->inventoryPrice : 0);
                                         foreach (array($row->shop == 2 ? 'LS' : 'VT', 'ALL') as $key) {
                                             $sums[$key]['accessory'] += $accessory;
                                             if ($noCharge) continue;
@@ -94,7 +96,8 @@
                                             $renderRevSupplierSelect = function ($field, $currentVal, $taskId, $placeholder, $extraClass = '') use ($supplierOptions) {
                                                 $currentVal = trim((string) $currentVal);
                                                 $matched = false;
-                                                echo '<select class="form-control input-sm revenue-supplier-select ' . $extraClass . '"'
+                                                $hasValClass = $currentVal !== '' ? ' has-value' : '';
+                                                echo '<select class="form-control input-sm revenue-supplier-select ' . $extraClass . $hasValClass . '"'
                                                     . ' data-id="' . (int) $taskId . '"'
                                                     . ' data-field="' . $field . '"'
                                                     . ' data-saved="' . htmlspecialchars($currentVal, ENT_QUOTES, 'UTF-8') . '"'
@@ -117,16 +120,19 @@
                                         <?php
                                             $accessory1 = isset($row->accessoryPrice) ? (int) $row->accessoryPrice : 0;
                                             $accessory2 = isset($row->accessoryPrice2) ? (int) $row->accessoryPrice2 : 0;
-                                            $accessory = $accessory1 + $accessory2;
+                                            $invPrice = isset($row->inventoryPrice) ? (int) $row->inventoryPrice : 0;
+                                            $invId = isset($row->inventoryId) ? (int) $row->inventoryId : 0;
+                                            $invName = ($invId > 0 && isset($inventoryMap[$invId])) ? $inventoryMap[$invId]->name : '';
+                                            $accessory = $accessory1 + $accessory2 + $invPrice;
                                             $manufactory2 = isset($row->manufactory2) ? trim((string) $row->manufactory2) : '';
                                             $noCharge = taskNoRepairLabel($row->technicalFinish) != '';
                                             $revenue = $noCharge ? 0 : (float) $row->phonePrice;
                                             $paymentLabel = taskPaymentLabel($row);
                                         ?>
-                                        <tr data-shop="<?php echo $row->shop == 2 ? 'LS' : 'VT'; ?>" data-revenue="<?php echo $revenue; ?>" data-nocharge="<?php echo $noCharge ? 1 : 0; ?>">
+                                        <tr data-shop="<?php echo $row->shop == 2 ? 'LS' : 'VT'; ?>" data-revenue="<?php echo $revenue; ?>" data-nocharge="<?php echo $noCharge ? 1 : 0; ?>" data-inv-price="<?php echo $invPrice; ?>">
                                             <td><?php echo $date; ?></td>
                                             <td><?php echo '...'.substr($row->code, strlen($row->code) - 5); ?></td>
-                                            <td><?php echo $row->phoneType; ?></td>
+                                            <td class="revenue-device"><?php echo $row->phoneType; ?></td>
                                             <td><?php echo $row->phoneStatus; ?></td>
                                             <td>
                                                 <?php if ($noCharge) { ?>
@@ -148,12 +154,18 @@
                                                     $renderRevSupplierSelect('manufactory2', $manufactory2, $row->id, '-- Chọn NCC 2 --', 'revenue-supplier-select2');
                                                 ?>
                                                 <span class="revenue-lk-status"></span>
+                                                <?php if ($invId > 0): ?>
+                                                <div class="revenue-sup2-note">Kho: <b><?php echo htmlspecialchars($invName !== '' ? $invName : ('#' . $invId), ENT_QUOTES, 'UTF-8'); ?></b></div>
+                                                <?php endif; ?>
                                             </td>
                                             <td class="num revenue-lk">
                                                 <?php // Sửa giá LK tại chỗ: chỉ đổi giá LK, không đổi ngày giao máy hay thông tin khác ?>
                                                 <input type="text" class="form-control input-sm price-input revenue-lk-input" inputmode="numeric" data-id="<?php echo (int) $row->id; ?>" data-field="accessoryPrice" data-saved="<?php echo $accessory1; ?>" value="<?php echo $accessory1 > 0 ? number_format($accessory1) : ''; ?>" placeholder="Giá LK 1">
                                                 <input type="text" class="form-control input-sm price-input revenue-lk-input revenue-lk-input2" inputmode="numeric" data-id="<?php echo (int) $row->id; ?>" data-field="accessoryPrice2" data-saved="<?php echo $accessory2; ?>" value="<?php echo $accessory2 > 0 ? number_format($accessory2) : ''; ?>" placeholder="Giá LK 2">
                                                 <span class="revenue-lk-status"></span>
+                                                <?php if ($invPrice > 0): ?>
+                                                <div class="revenue-sup2-note">Kho: <?php echo number_format($invPrice); ?></div>
+                                                <?php endif; ?>
                                             </td>
                                             <td class="num revenue-profit-cell"><?php echo ($revenue != 0 || $accessory > 0) ? number_format($revenue - $accessory) : ''; ?></td>
                                             <td><?php echo $row->note; ?></td>
@@ -183,7 +195,7 @@
                                     var table = document.getElementById('revenueTable');
                                     var fmt = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
                                     function rowAccessorySum(tr) {
-                                        var sum = 0;
+                                        var sum = parseInt(tr.getAttribute('data-inv-price'), 10) || 0;
                                         tr.querySelectorAll('.revenue-lk-input').forEach(function (inp) {
                                             sum += parseInt(inp.getAttribute('data-saved'), 10) || 0;
                                         });

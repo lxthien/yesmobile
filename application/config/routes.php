@@ -90,6 +90,9 @@ $route['tasks/listToday(:any)']		= 'tasks/listToday/$1';
 $route['tasks/statistics(:any)']	= 'tasks/statistics/$1';
 $route['tasks/categories(:any)']	= 'tasks/categories/$1';
 $route['tasks/unclassified(:any)']	= 'tasks/unclassified/$1';
+$route['tasks/inventory(:any)']		= 'tasks/inventory/$1';
+$route['tasks/saveInventoryItem(:any)']	= 'tasks/saveInventoryItem/$1';
+$route['tasks/setSupplier(:any)']	= 'tasks/setSupplier/$1';
 $route['tasks/(:any)']              = 'tasks/$1';
 $route['tasks/(:any)/(:any)']       = 'tasks/$1/$2';
 

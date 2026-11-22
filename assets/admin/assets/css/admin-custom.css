@@ -884,7 +884,7 @@ a.history-repair-again {
 .statistics-page th.stats-profit,
 .statistics-page td.stats-profit {
     color: #e00000 !important;
-    font-weight: normal !important;
+    font-weight: bold !important;
 }
 .statistics-page .stats-year-label {
     font-weight: bold;
@@ -920,16 +920,117 @@ a.history-repair-again {
     margin-bottom: 3px;
     font-size: 11px;
 }
+.revenue-page .outer,
+.revenue-page .inner,
+.revenue-page .inner > .row > .col-lg-12,
+.statistics-page .outer,
+.statistics-page .inner,
+.statistics-page .inner > .row > .col-lg-12 {
+    padding-left: 0;
+    padding-right: 0;
+}
+.revenue-page .outer,
+.statistics-page .outer {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+.revenue-page .inner > .row,
+.statistics-page .inner > .row {
+    margin-left: 0;
+    margin-right: 0;
+}
+.revenue-page .box,
+.statistics-page .box {
+    margin-top: 0;
+    border-left: 0;
+    border-right: 0;
+}
+.revenue-page .box > .body,
+.statistics-page .box > .body {
+    padding-left: 10px;
+    padding-right: 10px;
+}
+.task-type-radios {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 34px;
+    flex-wrap: wrap;
+}
+.task-type-radios .radio-inline {
+    margin-left: 0;
+    padding-top: 0;
+}
+.task-type-radios .task-type-disabled {
+    color: #999;
+    cursor: not-allowed;
+}
+.dat-linh-kien .accessories-warehouse {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    padding-left: 16px;
+    border-left: 1px solid #d5dce2;
+    min-height: 34px;
+}
+.dat-linh-kien .accessories-warehouse .warehouse-label {
+    font-weight: bold;
+    color: #333;
+    margin-right: 4px;
+}
+.dat-linh-kien .accessories-warehouse select {
+    display: inline-block;
+    width: auto;
+    min-width: 155px;
+    max-width: 240px;
+}
+.inventory-page .inv-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.inventory-page .inv-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+.revenue-table > tbody > tr > td {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    vertical-align: middle;
+}
+.revenue-table td.revenue-device {
+    font-weight: bold;
+    color: #000080;
+}
 .revenue-table select.revenue-supplier-select {
     min-width: 125px;
     height: 26px;
     padding: 2px 4px;
     font-size: 12px;
     font-weight: normal;
+    font-style: italic;
+    color: #777;
+}
+.revenue-table select.revenue-supplier-select.has-value {
+    font-weight: bold;
+    font-style: normal;
+    color: #000;
+}
+.revenue-table select.revenue-supplier-select option {
+    font-style: normal;
+    font-weight: normal;
+    color: #000;
 }
 .revenue-table select.revenue-supplier-select2,
 .revenue-table input.revenue-lk-input2 {
-    margin-top: 4px;
+    margin-top: 6px;
 }
 .revenue-table td.revenue-lk input.revenue-lk-input {
     display: block;

@@ -11,6 +11,7 @@
             $this->load->model('customer_model', 'customer_model');
             $this->load->model('tasks_histories_model', 'tasks_histories_model');
             $this->load->model('task_category_model', 'task_category_model');
+            $this->load->model('inventory_model', 'inventory_model');
             $this->load->helper(array('form', 'form'));
             $this->load->helper('myhelper');
         }
@@ -117,6 +118,11 @@
             $data['tasksLS'] = $this->task_model->getAllTaskLS($timeFrom, $timeTo);
             $data['timeSearch'] = $timeSearch;
             $data['suppliers'] = $this->task_category_model->readByType('supplier');
+            $invMap = array();
+            foreach ($this->inventory_model->readItems() as $inv) {
+                $invMap[(int) $inv->id] = $inv;
+            }
+            $data['inventoryMap'] = $invMap;
 
             $data['view'] = 'customer/task/total';
             $this->load->view('customer', $data);
@@ -163,6 +169,9 @@
             $task->accessoryPrice = 0;
             $task->manufactory2 = '';
             $task->accessoryPrice2 = 0;
+            $task->inventoryId = 0;
+            $task->inventoryPrice = 0;
+            $task->inventoryQty = 0;
             $task->features = '';
             $task->phieu = '';
             $task->khachMuonMay = '';
@@ -242,6 +251,20 @@
                 $task['manufactory2'] = trim((string) $this->input->post('manufactory2'));
                 $accessoryPrice2 = preg_replace('/[^\d]/', '', (string) $this->input->post('accessoryPrice2'));
                 $task['accessoryPrice2'] = $accessoryPrice2 === '' ? 0 : (int) $accessoryPrice2;
+                $inventoryId = (int) $this->input->post('inventoryId');
+                $invItem = $inventoryId > 0 ? $this->inventory_model->readItem($inventoryId) : null;
+                if ((int) $task['taskType'] === 4) {
+                    if (trim((string) $task['phoneStatus']) === '') {
+                        $task['phoneStatus'] = 'Bán phụ kiện';
+                    }
+                    if (trim((string) $task['phoneType']) === '' && $invItem) {
+                        $task['phoneType'] = $invItem->name;
+                    }
+                    if (trim($id) === '') {
+                        $task['taskStatus'] = 1;
+                        $task['technicalFinish'] = 1;
+                    }
+                }
                 $task['features'] = taskMergeFeatures($this->input->post('features'), $this->input->post('featureFlags'));
                 $task['phieu'] = $this->input->post('phieu');
                 $task['khachMuonMay'] = $this->input->post('khachMuonMay');
@@ -290,6 +313,15 @@
                 // Đã giao máy (trừ các tình trạng không thu tiền) thì bắt buộc có hình thức thanh toán.
                 if ($task['taskStatus'] == 1 && taskNoRepairLabel($task['technicalFinish']) == '' && $task['paymentMethod'] == '') {
                     $errors[] = 'Phiếu đã giao máy phải chọn hình thức thanh toán: <b>Chuyển khoản</b> hoặc <b>Tiền mặt</b>.';
+                }
+                // Kiểm tra tồn kho nếu chọn mới hoặc đổi sang mặt hàng kho khác
+                $oldInvIdCheck = (trim($id) !== '' && isset($currentTask->inventoryId)) ? (int) $currentTask->inventoryId : 0;
+                if ($inventoryId > 0 && $inventoryId !== $oldInvIdCheck) {
+                    if (!$invItem) {
+                        $errors[] = 'Linh kiện / phụ kiện trong kho không tồn tại.';
+                    } elseif ((int) $invItem->quantity <= 0) {
+                        $errors[] = 'Mặt hàng <b>' . htmlspecialchars($invItem->name, ENT_QUOTES, 'UTF-8') . '</b> trong kho đã hết hàng (số lượng = 0).';
+                    }
                 }
                 if ($errors) {
                     // Không dùng show_error(): dự án thiếu thư mục application/errors nên trang lỗi sẽ trắng
@@ -381,11 +413,43 @@
                     if ($currentTask->note != $task['note']) {
                         $tracks['manufactory'] = array('from'=>$currentTask->manufactory, 'to'=>$task['manufactory']);
                     }
-                    foreach (array('updateNote', 'updateFlags', 'paymentMethod', 'accessoryPrice') as $newField) {
+                    foreach (array('updateNote', 'updateFlags', 'paymentMethod', 'accessoryPrice', 'accessoryPrice2') as $newField) {
                         $oldValue = isset($currentTask->$newField) ? (string) $currentTask->$newField : '';
                         if ($oldValue != $task[$newField]) {
                             $tracks[$newField] = array('from'=>$oldValue, 'to'=>$task[$newField]);
                         }
+                    }
+                    // Cập nhật tồn kho nếu đổi / bỏ chọn linh kiện trong kho (trừ món mới trước; hết hàng thì báo lỗi)
+                    $oldInvId = isset($currentTask->inventoryId) ? (int) $currentTask->inventoryId : 0;
+                    $oldInvQty = isset($currentTask->inventoryQty) ? (int) $currentTask->inventoryQty : 0;
+                    if ($inventoryId !== $oldInvId) {
+                        if ($invItem) {
+                            if (!$this->inventory_model->deductStock($invItem->id, 1)) {
+                                set_status_header(400);
+                                echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Phiếu chưa được lưu</title></head>'
+                                    . '<body style="font-family:Arial,sans-serif;padding:30px;">'
+                                    . '<h3 style="color:red;">Phiếu CHƯA được lưu</h3>'
+                                    . '<ul><li>Mặt hàng <b>' . htmlspecialchars($invItem->name, ENT_QUOTES, 'UTF-8') . '</b> trong kho vừa hết hàng (số lượng = 0).</li></ul>'
+                                    . '<p><a href="javascript:history.back()">&laquo; Quay lại form</a></p>'
+                                    . '</body></html>';
+                                exit;
+                            }
+                            $task['inventoryId'] = (int) $invItem->id;
+                            $task['inventoryPrice'] = (int) $invItem->importPrice;
+                            $task['inventoryQty'] = 1;
+                        } else {
+                            $task['inventoryId'] = 0;
+                            $task['inventoryPrice'] = 0;
+                            $task['inventoryQty'] = 0;
+                        }
+                        if ($oldInvId > 0 && $oldInvQty > 0) {
+                            $this->inventory_model->adjustStock($oldInvId, $oldInvQty);
+                        }
+                        $tracks['inventoryId'] = array('from' => (string) $oldInvId, 'to' => (string) $task['inventoryId']);
+                    } else {
+                        $task['inventoryId'] = $oldInvId;
+                        $task['inventoryPrice'] = isset($currentTask->inventoryPrice) ? (int) $currentTask->inventoryPrice : 0;
+                        $task['inventoryQty'] = $oldInvQty;
                     }
                     if (sizeof($tracks) > 0) {
                         $tasks_histories['tracks'] = json_encode($tracks);
@@ -411,6 +475,31 @@
                     $groupShop = array('admin_shop', 'members_shopA');
                     if (!$this->ion_auth->in_group($groupShop)) {
                         $task['shop'] = 2;
+                    }
+                    if ($task['taskStatus'] == 1) {
+                        $task['timeClosedTask'] = date('Y-m-d H:i:s');
+                        $dateWarrantyPerios = new DateTime(date('Y-m-d H:i:s', time()));
+                        $dateWarrantyPerios->add(new DateInterval('P'.max(0, (int) $task['timeWarranty']).'D'));
+                        $task['warrantyPeriod'] = $dateWarrantyPerios->format('Y-m-d H:i:s');
+                    }
+                    if ($invItem) {
+                        if (!$this->inventory_model->deductStock($invItem->id, 1)) {
+                            set_status_header(400);
+                            echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Phiếu chưa được lưu</title></head>'
+                                . '<body style="font-family:Arial,sans-serif;padding:30px;">'
+                                . '<h3 style="color:red;">Phiếu CHƯA được lưu</h3>'
+                                . '<ul><li>Mặt hàng <b>' . htmlspecialchars($invItem->name, ENT_QUOTES, 'UTF-8') . '</b> trong kho vừa hết hàng (số lượng = 0).</li></ul>'
+                                . '<p><a href="javascript:history.back()">&laquo; Quay lại form</a></p>'
+                                . '</body></html>';
+                            exit;
+                        }
+                        $task['inventoryId'] = (int) $invItem->id;
+                        $task['inventoryPrice'] = (int) $invItem->importPrice;
+                        $task['inventoryQty'] = 1;
+                    } else {
+                        $task['inventoryId'] = 0;
+                        $task['inventoryPrice'] = 0;
+                        $task['inventoryQty'] = 0;
                     }
                     
                     $result = $this->task_model->add($task);
@@ -452,6 +541,10 @@
 
         public function delete($id) {
             $id = $this->uri->rsegment(3);
+            $task = $this->task_model->read_by_id($id);
+            if ($task && !empty($task->inventoryId) && !empty($task->inventoryQty)) {
+                $this->inventory_model->adjustStock((int) $task->inventoryId, (int) $task->inventoryQty);
+            }
             $this->task_model->delete(array('id' => $id));
             redirect(base_url() . 'tasks/listTask');
         }
@@ -475,6 +568,14 @@
             $data['brands'] = $this->task_category_model->readByType('brand');
             $data['repairs'] = $this->task_category_model->readByType('repair');
             $data['suppliers'] = $this->task_category_model->readByType('supplier');
+            $invMap = array();
+            foreach ($this->inventory_model->readItems() as $inv) {
+                $invMap[(int) $inv->id] = $inv;
+            }
+            $data['inventoryMap'] = $invMap;
+            $data['inventoryCategories'] = $this->task_category_model->readByType('inventory', true);
+            $data['inventoryItems'] = $this->inventory_model->readItems(null, null, true);
+            $data['currentShop'] = $this->ion_auth->in_group(array('admin_shop', 'members_shopA')) ? 1 : 2;
             $data['categoryGuess'] = array(
                 'brand' => $this->task_category_model->guessData('brand'),
                 'repair' => $this->task_category_model->guessData('repair'),
@@ -641,6 +742,33 @@
             $data['supplierSummary'] = $supplierSummary;
             $data['detailSupplier'] = $detailSupplier;
             $data['otherSupplierId'] = $otherSupplierId;
+
+            // Kho linh kiện / Phụ kiện: số lượng và tổng giá trị tồn kho theo danh mục
+            $invCategoryNames = $this->task_category_model->namesByType('inventory');
+            $byInventory = array();
+            foreach ($invCategoryNames as $cid => $cname) {
+                $byInventory[(int) $cid] = array('totalQty' => 0, 'totalValue' => 0);
+            }
+            $inventorySummary = array('totalQty' => 0, 'totalValue' => 0);
+            foreach ($this->inventory_model->statsByCategory($shop) as $row) {
+                $cid = (int) $row->categoryId;
+                if (!isset($byInventory[$cid])) {
+                    $byInventory[$cid] = array('totalQty' => 0, 'totalValue' => 0);
+                    if (!isset($invCategoryNames[$cid])) $invCategoryNames[$cid] = 'Khác';
+                }
+                $byInventory[$cid]['totalQty'] += (int) $row->totalQty;
+                $byInventory[$cid]['totalValue'] += (float) $row->totalValue;
+                $inventorySummary['totalQty'] += (int) $row->totalQty;
+                $inventorySummary['totalValue'] += (float) $row->totalValue;
+            }
+            $detailInvCat = $this->input->get('invCat');
+            $detailInvCat = ($detailInvCat !== false && $detailInvCat !== '' && ctype_digit((string) $detailInvCat)) ? (int) $detailInvCat : null;
+            $detailInvItems = $detailInvCat !== null ? $this->inventory_model->statsItemsByCategory($detailInvCat, $shop) : null;
+            $data['byInventory'] = $byInventory;
+            $data['invCategoryNames'] = $invCategoryNames;
+            $data['inventorySummary'] = $inventorySummary;
+            $data['detailInvCat'] = $detailInvCat;
+            $data['detailInvItems'] = $detailInvItems;
             // Danh sách phiếu: sửa phân loại ngay tại chỗ (không mở form phiếu, không đổi ngày giao)
             $data['brands'] = $this->task_category_model->readByType('brand');
             $data['repairs'] = $this->task_category_model->readByType('repair');
@@ -701,6 +829,11 @@
             $data['brands'] = $this->task_category_model->readByType('brand');
             $data['repairs'] = $this->task_category_model->readByType('repair');
             $data['suppliers'] = $this->task_category_model->readByType('supplier');
+            $invMap = array();
+            foreach ($this->inventory_model->readItems() as $inv) {
+                $invMap[(int) $inv->id] = $inv;
+            }
+            $data['inventoryMap'] = $invMap;
             $data['unclassified'] = $this->task_model->countUnclassified();
             $data['done'] = (string) $this->input->get('done');
             $data['view'] = 'customer/task/categories';
@@ -728,7 +861,54 @@
                     ));
                 }
             }
+            if ($this->input->post('returnTo') === 'inventory') {
+                redirect(base_url('tasks/inventory') . '#inv-cats');
+            }
             redirect(base_url('tasks/categories') . '#' . $type);
+        }
+
+        /** Trang Quản lý kho: danh mục kho + nhập/sửa mặt hàng linh kiện / phụ kiện theo cửa hàng */
+        public function inventory() {
+            $this->_requireAdminShop();
+            $shop = (string) $this->input->get('shop');
+            $shop = in_array($shop, array('1', '2'), true) ? (int) $shop : '';
+            $catId = (int) $this->input->get('cat');
+
+            $data['invCategories'] = $this->task_category_model->readByType('inventory');
+            $data['activeInvCategories'] = $this->task_category_model->readByType('inventory', true);
+            $data['items'] = $this->inventory_model->readItems($catId > 0 ? $catId : null, $shop !== '' ? $shop : null, false);
+            $data['filterShop'] = $shop;
+            $data['filterCat'] = $catId;
+            $data['done'] = (string) $this->input->get('done');
+            $data['view'] = 'customer/task/inventory';
+            $this->load->view('customer', $data);
+        }
+
+        public function saveInventoryItem() {
+            $this->_requireAdminShop();
+            if ($this->input->server('REQUEST_METHOD') === 'POST') {
+                $id = (int) $this->input->post('id');
+                $name = trim((string) $this->input->post('name'));
+                if ($name !== '' && ($id > 0 || $this->input->post('isNew'))) {
+                    $importPrice = (int) preg_replace('/[^\d]/', '', (string) $this->input->post('importPrice'));
+                    $sellPrice = (int) preg_replace('/[^\d]/', '', (string) $this->input->post('sellPrice'));
+                    $this->inventory_model->saveItem($id, array(
+                        'categoryId' => (int) $this->input->post('categoryId'),
+                        'name' => mb_substr($name, 0, 255, 'UTF-8'),
+                        'quantity' => (int) $this->input->post('quantity'),
+                        'importPrice' => $importPrice,
+                        'sellPrice' => $sellPrice,
+                        'shop' => (int) $this->input->post('shop'),
+                        'active' => $this->input->post('active') ? 1 : 0,
+                    ));
+                }
+            }
+            $qs = array('done' => '1');
+            $fShop = (string) $this->input->post('filterShop');
+            $fCat = (int) $this->input->post('filterCat');
+            if ($fShop !== '') $qs['shop'] = $fShop;
+            if ($fCat > 0) $qs['cat'] = $fCat;
+            redirect(base_url('tasks/inventory') . '?' . http_build_query($qs));
         }
 
         /** Danh sách phiếu chưa phân loại: chọn thương hiệu / hạng mục ngay trên từng dòng (lưu bằng setCategory) */

@@ -161,7 +161,7 @@ $(document).ready(function() {
                     $status.attr('class', 'revenue-lk-status revenue-lk-fail').text('Lỗi, chưa lưu');
                     return;
                 }
-                $sel.attr('data-saved', res.value);
+                $sel.attr('data-saved', res.value).toggleClass('has-value', res.value !== '');
                 if (field === 'manufactory' && res.value !== '') {
                     $cell.find('.revenue-lksn-order').remove();
                 }
@@ -170,5 +170,61 @@ $(document).ready(function() {
                 $status.attr('class', 'revenue-lk-status revenue-lk-fail').text('Lỗi mạng, chưa lưu');
             });
         });
+    }
+
+    // Form phiếu: chuyển chế độ Sửa phần cứng / Bán phụ kiện & lọc linh kiện trong kho
+    if ($taskForm.length) {
+        var $repairBox = $taskForm.find('.task-repair-fields');
+        var $saleBox = $taskForm.find('.task-accessory-sale-fields');
+        var $invCat = $('#invCategorySelect');
+        var $invItem = $('#invItemSelect');
+        var $saleInvItem = $('#saleInvItemSelect');
+        var $salePhoneType = $('#salePhoneType');
+        var $salePhonePrice = $('#salePhonePrice');
+
+        var syncTaskMode = function() {
+            var typeVal = $taskForm.find('input[name="taskType"]:checked').val();
+            var isSale = (typeVal === '4');
+            if ($repairBox.length && $saleBox.length) {
+                $repairBox.toggle(!isSale).find(':input').prop('disabled', isSale);
+                $saleBox.toggle(isSale).find(':input').prop('disabled', !isSale);
+            }
+        };
+        $taskForm.on('change', 'input[name="taskType"]', syncTaskMode);
+        syncTaskMode();
+
+        if ($invCat.length && $invItem.length) {
+            var filterInvItems = function() {
+                var catId = $invCat.val() || '0';
+                var selectedVal = $invItem.val() || '0';
+                $invItem.find('option').each(function() {
+                    var $opt = $(this);
+                    if ($opt.val() === '0') {
+                        $opt.show().prop('disabled', false);
+                        return;
+                    }
+                    var match = (catId === '0' || $opt.attr('data-cat') === catId);
+                    var outOfStock = (parseInt($opt.attr('data-qty') || '0', 10) <= 0 && $opt.attr('data-current') !== '1');
+                    $opt.toggle(match).prop('disabled', !match || outOfStock);
+                });
+                if (selectedVal !== '0' && $invItem.find('option[value="' + selectedVal + '"]').prop('disabled')) {
+                    $invItem.val('0');
+                }
+            };
+            $invCat.on('change', filterInvItems);
+            filterInvItems();
+        }
+
+        if ($saleInvItem.length) {
+            $saleInvItem.on('change', function() {
+                var $opt = $(this).find('option:selected');
+                var itemName = $opt.attr('data-name') || '';
+                var sellPrice = parseInt($opt.attr('data-sell') || '0', 10);
+                $salePhoneType.val(itemName);
+                if (sellPrice > 0) {
+                    $salePhonePrice.val(String(sellPrice).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+                }
+            });
+        }
     }
 });
