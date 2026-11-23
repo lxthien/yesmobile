@@ -1,27 +1,22 @@
-/**
- * bootstrap-admin-template - Free Admin Template Based On Twitter Bootstrap 3.x
- * @version 2.4.1
- * @license MIT
- * @link https://github.com/puikinsh/Bootstrap-Admin-Template
- */
+/* Biên dịch từ assets/admin/assets/less/theme.less (@bgColor: #333, @fgColor: #fff) */
 body.boxed {
-  background: url("../img/pattern/arches.png") repeat;
+    background: url("../img/pattern/arches.png") repeat;
 }
 #top > .navbar {
-  border-top: 3px solid #428bca;
+    border-top: 3px solid #333;
 }
 #top > .navbar .dropdown-menu > li > a:hover,
 #top > .navbar .dropdown-menu > li > a:focus {
-  background-color: #428bca;
-  color: #ffffff;
+    background-color: #333;
+    color: #fff;
 }
 #menu {
-  background-color: #428bca !important;
+    background-color: #333 !important;
 }
 #menu > li > a {
-  color: #ffffff;
-  text-shadow: none !important;
+    color: #fff;
+    text-shadow: none !important;
 }
 .sidebar-left-mini #menu > li > a > .link-title {
-  background-color: #3681c1 !important;
+    background-color: #292929 !important;
 }

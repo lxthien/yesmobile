@@ -37,26 +37,12 @@
         <link rel="stylesheet" href="<?php echo base_url().'assets/admin'; ?>/assets/lib/animate.css/animate.css">
 
         <link rel="stylesheet" href="<?php echo base_url().'assets/admin'; ?>/assets/css/jquery-ui-1.8.18.custom.css">
-        <link rel="stylesheet" href="<?php echo base_url().'assets/admin'; ?>/assets/css/admin-custom.css?v=<?php echo time(); ?>">
+        <link rel="stylesheet" href="<?php echo base_url().'assets/admin'; ?>/assets/css/admin-custom.css?v=<?php echo @filemtime(FCPATH . 'assets/admin/assets/css/admin-custom.css'); ?>">
 
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/datatables/1.10.12/css/dataTables.bootstrap.min.css">
         <link rel="stylesheet" href="//cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.3.1/css/datepicker3.min.css">
 
-        <!--For Development Only. Not required -->
-        <script>
-            less = {
-                env: "development",
-                relativeUrls: false,
-                rootpath: "/assets/admin/assets/",
-                // Màu chủ đề trước đây do style-switcher.js áp khi tải trang (đã bỏ nút đổi màu)
-                modifyVars: {
-                    '@bgColor': '#333',
-                    '@fgColor': '#fff'
-                }
-            };
-        </script>
-        <link rel="stylesheet/less" type="text/css" href="<?php echo base_url().'assets/admin'; ?>/assets/less/theme.less">
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/less.js/2.7.1/less.js"></script>
+        <link rel="stylesheet" href="<?php echo base_url().'assets/admin'; ?>/assets/css/theme.css?v=<?php echo @filemtime(FCPATH . 'assets/admin/assets/css/theme.css'); ?>">
 
         <!-- animate.css stylesheet -->
         <link rel="stylesheet" href="<?php echo base_url().'assets/admin'; ?>/assets/font/stylesheet.css">
@@ -97,13 +83,14 @@
         <script src="<?php echo base_url().'assets/admin'; ?>/assets/lib/jquery-validation/jquery.validate.js"></script>
         <script src="<?php echo base_url().'assets/admin'; ?>/assets/lib/chosen/chosen.jquery.min.js"></script>
 
+        <?php
+            $currentPageForAssets = strtolower($this->router->fetch_class() . '/' . $this->router->fetch_method());
+            if ($currentPageForAssets === 'customers/index' && $this->ion_auth->in_group('admin_shop')):
+        ?>
         <script src="https://cdn.datatables.net/buttons/1.6.1/js/dataTables.buttons.min.js"></script>
-        <script src="https://cdn.datatables.net/buttons/1.6.1/js/buttons.flash.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.3/jszip.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
         <script src="https://cdn.datatables.net/buttons/1.6.1/js/buttons.html5.min.js"></script>
-        <script src="https://cdn.datatables.net/buttons/1.6.1/js/buttons.print.min.js"></script>
+        <?php endif; ?>
 
         <!-- Metis core scripts -->
         <script src="<?php echo base_url().'assets/admin'; ?>/assets/js/core.js"></script>
@@ -112,7 +99,7 @@
 
         <script src="<?php echo base_url().'assets/admin'; ?>/assets/js/simple.money.format.js"></script>
 
-        <script src="<?php echo base_url().'assets/admin'; ?>/assets/js/site.js?v=<?php echo time(); ?>"></script>
+        <script src="<?php echo base_url().'assets/admin'; ?>/assets/js/site.js?v=<?php echo @filemtime(FCPATH . 'assets/admin/assets/js/site.js'); ?>"></script>
 
         <script>
             $(function() {
