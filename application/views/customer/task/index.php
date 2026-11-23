@@ -39,7 +39,7 @@
                                         <?php if($row->useAccessories == 1) {$cssBgAccessories = 'background: #5b8e4b; color: #ffffff;';} else {$cssBgAccessories = '';} ?>
                                         <?php if($row->quickStatus == 1) {$cssBg = 'background: #b51b1b; color: #ffffff;';} else {$cssBg = '';} ?>
                                         <?php if($row->isCustomerVip == 1) {$cssBgVip = 'background: #5cb85c; color: #ffffff;';} else {$cssBgVip = '';} ?>
-                                        <tr data-task-id="<?php echo (int) $row->id; ?>" style="<?php echo $cssBg.$cssBgVip; ?>" class="<?php echo isTaskNotifyCustomerEnd($row->id) ? 'expired' : ''; ?><?php echo taskBlinkClass($row); ?>">
+                                        <tr data-task-id="<?php echo (int) $row->id; ?>" style="<?php echo $cssBg.$cssBgVip; ?>" class="<?php echo isTaskNotifyCustomerEnd($row->id, $row) ? 'expired' : ''; ?><?php echo taskBlinkClass($row); ?>">
                                             <td><?php echo $row->id; ?></td>
                                             <td><?php echo '...'.substr($row->code, strlen($row->code) - 4); ?></td>
                                             <td>
@@ -53,7 +53,7 @@
                                             </td>
                                             <td><?php echo taskUpdateHtml($row); ?></td>
                                             <td><?php echo $row->features; ?></td>
-                                            <td><span style="color:<?php echo isTaskNotifyCustomerEnd($row->id) ? '#ffffff' : 'red'; ?>"><?php echo $row->phonePass; ?></span></td>
+                                            <td><span style="color:<?php echo isTaskNotifyCustomerEnd($row->id, $row) ? '#ffffff' : 'red'; ?>"><?php echo $row->phonePass; ?></span></td>
                                             <td><?php echo $row->phoneImei; ?></td>
                                             <td><?php echo $row->phoneSim; ?></td>
                                             <td>
@@ -70,7 +70,7 @@
                                             <?php } elseif (in_array((int) $row->technicalFinish, array(4, 5, 6, 7))) { ?>
                                                 <td><span class="task-status-label" style="color:red;"><?php echo taskNoRepairLabel($row->technicalFinish); ?></span></td>
                                             <?php } else { ?>
-                                                <td><span style="color:<?php echo isTaskNotifyCustomerEnd($row->id) ? '#ffffff' : 'red'; ?>;"><?php echo is_numeric($row->phonePrice) ? number_format($row->phonePrice) : ($row->phonePrice == '' ? "KT, báo giá" : $row->phonePrice); ?></span></td>
+                                                <td><span style="color:<?php echo isTaskNotifyCustomerEnd($row->id, $row) ? '#ffffff' : 'red'; ?>;"><?php echo is_numeric($row->phonePrice) ? number_format($row->phonePrice) : ($row->phonePrice == '' ? "KT, báo giá" : $row->phonePrice); ?></span></td>
                                             <?php } ?>
                                             <td><?php echo formatTimeLineBreak($row->created, true); ?></td>
                                             <td><b><?php echo formatTimeLineBreak($row->warrantyPeriodEnd); ?></b></td>
@@ -80,7 +80,7 @@
                                             <td>
                                                 <a style="<?php echo $cssBg.$cssBgVip; ?>" href="<?php echo base_url().'tasks/printTask/'.$row->id; ?>" title="In hóa đơn"><i class="fa fa-print"></i></a>
                                             </td>
-                                            <td><?php echo $row->createdBy != 0 ? $this->ion_auth->user($row->createdBy)->row()->first_name.' '.$this->ion_auth->user($row->createdBy)->row()->last_name : 'Không xác định'; ?></td>
+                                            <td><?php echo getUserFullName($row->createdBy); ?></td>
                                             <td><?php echo $row->note; ?></td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -129,7 +129,7 @@
                                         <?php if($row->useAccessories == 1) {$cssBgAccessories = 'background: #5b8e4b; color: #ffffff;';} else {$cssBgAccessories = '';} ?>
                                         <?php if($row->quickStatus == 1) {$cssBg = 'background: #b51b1b; color: #ffffff;';} else {$cssBg = '';} ?>
                                         <?php if($row->isCustomerVip == 1) {$cssBgVip = 'background: #5cb85c; color: #ffffff;';} else {$cssBgVip = '';} ?>
-                                        <tr data-task-id="<?php echo (int) $row->id; ?>" style="<?php echo $cssBg.$cssBgVip; ?>" class="<?php echo isTaskNotifyCustomerEnd($row->id) ? 'expired' : ''; ?><?php echo taskBlinkClass($row); ?>">
+                                        <tr data-task-id="<?php echo (int) $row->id; ?>" style="<?php echo $cssBg.$cssBgVip; ?>" class="<?php echo isTaskNotifyCustomerEnd($row->id, $row) ? 'expired' : ''; ?><?php echo taskBlinkClass($row); ?>">
                                             <td><?php echo $row->id; ?></td>
                                             <td><?php echo '...'.substr($row->code, strlen($row->code) - 4); ?></td>
                                             <td>
@@ -143,7 +143,7 @@
                                             </td>
                                             <td><?php echo taskUpdateHtml($row); ?></td>
                                             <td><?php echo $row->features; ?></td>
-                                            <td><span style="color:<?php echo isTaskNotifyCustomerEnd($row->id) ? '#ffffff' : 'red'; ?>"><?php echo $row->phonePass; ?></span></td>
+                                            <td><span style="color:<?php echo isTaskNotifyCustomerEnd($row->id, $row) ? '#ffffff' : 'red'; ?>"><?php echo $row->phonePass; ?></span></td>
                                             <td><?php echo $row->phoneImei; ?></td>
                                             <td><?php echo $row->phoneSim; ?></td>
                                             <td>
@@ -160,7 +160,7 @@
                                             <?php } elseif (in_array((int) $row->technicalFinish, array(4, 5, 6, 7))) { ?>
                                                 <td><span class="task-status-label" style="color:red;"><?php echo taskNoRepairLabel($row->technicalFinish); ?></span></td>
                                             <?php } else { ?>
-                                                <td><span style="color:<?php echo isTaskNotifyCustomerEnd($row->id) ? '#ffffff' : 'red'; ?>;"><?php echo is_numeric($row->phonePrice) ? number_format($row->phonePrice) : ($row->phonePrice == '' ? "KT, báo giá" : $row->phonePrice); ?></span></td>
+                                                <td><span style="color:<?php echo isTaskNotifyCustomerEnd($row->id, $row) ? '#ffffff' : 'red'; ?>;"><?php echo is_numeric($row->phonePrice) ? number_format($row->phonePrice) : ($row->phonePrice == '' ? "KT, báo giá" : $row->phonePrice); ?></span></td>
                                             <?php } ?>
                                             <td><?php echo formatTimeLineBreak($row->created, true); ?></td>
                                             <td><b><?php echo formatTimeLineBreak($row->warrantyPeriodEnd); ?></b></td>
@@ -170,7 +170,7 @@
                                             <td>
                                                 <a style="<?php echo $cssBg.$cssBgVip; ?>" href="<?php echo base_url().'tasks/printTask/'.$row->id; ?>" title="In hóa đơn"><i class="fa fa-print"></i></a>
                                             </td>
-                                            <td><?php echo $row->createdBy != 0 ? $this->ion_auth->user($row->createdBy)->row()->first_name.' '.$this->ion_auth->user($row->createdBy)->row()->last_name : 'Không xác định'; ?></td>
+                                            <td><?php echo getUserFullName($row->createdBy); ?></td>
                                             <td><?php echo $row->note; ?></td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -219,7 +219,7 @@
                                         <?php if($row->useAccessories == 1) {$cssBgAccessories = 'background: #5b8e4b; color: #ffffff;';} else {$cssBgAccessories = '';} ?>
                                         <?php if($row->quickStatus == 1) {$cssBg = 'background: #b51b1b; color: #ffffff;';} else {$cssBg = '';} ?>
                                         <?php if($row->isCustomerVip == 1) {$cssBgVip = 'background: #5cb85c; color: #ffffff;';} else {$cssBgVip = '';} ?>
-                                        <tr data-task-id="<?php echo (int) $row->id; ?>" style="<?php echo $cssBg.$cssBgVip; ?>" class="<?php echo isTaskNotifyCustomerEnd($row->id) ? 'expired' : ''; ?><?php echo taskBlinkClass($row); ?>">
+                                        <tr data-task-id="<?php echo (int) $row->id; ?>" style="<?php echo $cssBg.$cssBgVip; ?>" class="<?php echo isTaskNotifyCustomerEnd($row->id, $row) ? 'expired' : ''; ?><?php echo taskBlinkClass($row); ?>">
                                             <td><?php echo $row->id; ?></td>
                                             <td><?php echo '...'.substr($row->code, strlen($row->code) - 4); ?></td>
                                             <td>
@@ -233,7 +233,7 @@
                                             </td>
                                             <td><?php echo taskUpdateHtml($row); ?></td>
                                             <td><?php echo $row->features; ?></td>
-                                            <td><span style="color:<?php echo isTaskNotifyCustomerEnd($row->id) ? '#ffffff' : 'red'; ?>"><?php echo $row->phonePass; ?></span></td>
+                                            <td><span style="color:<?php echo isTaskNotifyCustomerEnd($row->id, $row) ? '#ffffff' : 'red'; ?>"><?php echo $row->phonePass; ?></span></td>
                                             <td><?php echo $row->phoneImei; ?></td>
                                             <td><?php echo $row->phoneSim; ?></td>
                                             <td>
@@ -250,7 +250,7 @@
                                             <?php } elseif (in_array((int) $row->technicalFinish, array(4, 5, 6, 7))) { ?>
                                                 <td><span class="task-status-label" style="color:red;"><?php echo taskNoRepairLabel($row->technicalFinish); ?></span></td>
                                             <?php } else { ?>
-                                                <td><span style="color:<?php echo isTaskNotifyCustomerEnd($row->id) ? '#ffffff' : 'red'; ?>;"><?php echo is_numeric($row->phonePrice) ? number_format($row->phonePrice) : ($row->phonePrice == '' ? "KT, báo giá" : $row->phonePrice); ?></span></td>
+                                                <td><span style="color:<?php echo isTaskNotifyCustomerEnd($row->id, $row) ? '#ffffff' : 'red'; ?>;"><?php echo is_numeric($row->phonePrice) ? number_format($row->phonePrice) : ($row->phonePrice == '' ? "KT, báo giá" : $row->phonePrice); ?></span></td>
                                             <?php } ?>
                                             <td><?php echo formatTimeLineBreak($row->created, true); ?></td>
                                             <td><b><?php echo formatTimeLineBreak($row->warrantyPeriodEnd); ?></b></td>
@@ -260,7 +260,7 @@
                                             <td>
                                                 <a style="<?php echo $cssBg.$cssBgVip; ?>" href="<?php echo base_url().'tasks/printTask/'.$row->id; ?>" title="In hóa đơn"><i class="fa fa-print"></i></a>
                                             </td>
-                                            <td><?php echo $row->createdBy != 0 ? $this->ion_auth->user($row->createdBy)->row()->first_name.' '.$this->ion_auth->user($row->createdBy)->row()->last_name : 'Không xác định'; ?></td>
+                                            <td><?php echo getUserFullName($row->createdBy); ?></td>
                                             <td><?php echo $row->note; ?></td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -349,7 +349,7 @@
                                             <td>
                                                 <a href="<?php echo base_url().'tasks/printTask/'.$row->id; ?>" title="In hóa đơn"><i class="fa fa-print"></i></a>
                                             </td>
-                                            <td><?php echo $row->createdBy != 0 ? $this->ion_auth->user($row->createdBy)->row()->first_name.' '.$this->ion_auth->user($row->createdBy)->row()->last_name : 'Không xác định'; ?></td>
+                                            <td><?php echo getUserFullName($row->createdBy); ?></td>
                                             <td><?php echo $row->note; ?></td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -438,7 +438,7 @@
                                             <td>
                                                 <a href="<?php echo base_url().'tasks/printTask/'.$row->id; ?>" title="In hóa đơn"><i class="fa fa-print"></i></a>
                                             </td>
-                                            <td><?php echo $row->createdBy != 0 ? $this->ion_auth->user($row->createdBy)->row()->first_name.' '.$this->ion_auth->user($row->createdBy)->row()->last_name : 'Không xác định'; ?></td>
+                                            <td><?php echo getUserFullName($row->createdBy); ?></td>
                                             <td><?php echo $row->note; ?></td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -528,7 +528,7 @@
                                             <td>
                                                 <a href="<?php echo base_url().'tasks/printTask/'.$row->id; ?>" title="In hóa đơn"><i class="fa fa-print"></i></a>
                                             </td>
-                                            <td><?php echo $row->createdBy != 0 ? $this->ion_auth->user($row->createdBy)->row()->first_name.' '.$this->ion_auth->user($row->createdBy)->row()->last_name : 'Không xác định'; ?></td>
+                                            <td><?php echo getUserFullName($row->createdBy); ?></td>
                                             <td><?php echo $row->note; ?></td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -618,7 +618,7 @@
                                             <td>
                                                 <a href="<?php echo base_url().'tasks/printTask/'.$row->id; ?>" title="In hóa đơn"><i class="fa fa-print"></i></a>
                                             </td>
-                                            <td><?php echo $row->createdBy != 0 ? $this->ion_auth->user($row->createdBy)->row()->first_name.' '.$this->ion_auth->user($row->createdBy)->row()->last_name : 'Không xác định'; ?></td>
+                                            <td><?php echo getUserFullName($row->createdBy); ?></td>
                                             <td><?php echo $row->note; ?></td>
                                         </tr>
                                     <?php endforeach; ?>

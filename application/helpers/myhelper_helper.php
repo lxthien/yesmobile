@@ -81,26 +81,112 @@ function getCategory($id) {
     return $category->link_rewrite;
 }
 
-function getCustomerName($customerID) {
-    $ci = & get_instance();
-    $ci->load->model('customer_model', 'customer_model');
-    $customer = $ci->customer_model->read_by_id($customerID);
-    if (!isset($customer) && !$customer) {
+function &_customerRowCache() {
+    static $cache = array();
+    return $cache;
+}
+
+/** Nạp trước tên & SĐT khách hàng bằng 1 query IN (...) để tránh N+1 trên trang danh sách phiếu */
+function prefetchCustomers($customerIDs) {
+    $ids = array_values(array_unique(array_filter(array_map('intval', (array) $customerIDs))));
+    if (!$ids) {
         return;
-    } else {
-        return $customer->name;
+    }
+    $cache = &_customerRowCache();
+    $missing = array();
+    foreach ($ids as $id) {
+        if (!array_key_exists($id, $cache)) {
+            $missing[] = $id;
+        }
+    }
+    if (!$missing) {
+        return;
+    }
+    $ci = &get_instance();
+    foreach (array_chunk($missing, 500) as $chunk) {
+        $rows = $ci->db->select('id, name, phone')->from('customers')->where_in('id', $chunk)->get()->result();
+        foreach ($rows as $row) {
+            $cache[(int) $row->id] = $row;
+        }
+    }
+    foreach ($missing as $id) {
+        if (!array_key_exists($id, $cache)) {
+            $cache[$id] = null;
+        }
     }
 }
 
-function getCustomerPhone($customerID) {
-    $ci = & get_instance();
-    $ci->load->model('customer_model', 'customer_model');
-    $customer = $ci->customer_model->read_by_id($customerID);
-    if (!isset($customer) && !$customer) {
-        return;
-    } else {
-        return $customer->phone;
+function _getCachedCustomer($customerID) {
+    $id = (int) $customerID;
+    if ($id <= 0) {
+        return null;
     }
+    $cache = &_customerRowCache();
+    if (!array_key_exists($id, $cache)) {
+        $ci = &get_instance();
+        $ci->load->model('customer_model', 'customer_model');
+        $cache[$id] = $ci->customer_model->read_by_id($id);
+    }
+    return $cache[$id];
+}
+
+function getCustomerName($customerID) {
+    $customer = _getCachedCustomer($customerID);
+    return $customer ? $customer->name : null;
+}
+
+function getCustomerPhone($customerID) {
+    $customer = _getCachedCustomer($customerID);
+    return $customer ? $customer->phone : null;
+}
+
+function &_userRowCache() {
+    static $cache = array();
+    return $cache;
+}
+
+/** Nạp trước tên nhân viên bằng 1 query IN (...) để tránh N+1 trên trang danh sách phiếu */
+function prefetchUsers($userIDs) {
+    $ids = array_values(array_unique(array_filter(array_map('intval', (array) $userIDs))));
+    if (!$ids) {
+        return;
+    }
+    $cache = &_userRowCache();
+    $missing = array();
+    foreach ($ids as $id) {
+        if (!array_key_exists($id, $cache)) {
+            $missing[] = $id;
+        }
+    }
+    if (!$missing) {
+        return;
+    }
+    $ci = &get_instance();
+    foreach (array_chunk($missing, 200) as $chunk) {
+        $rows = $ci->db->select('id, first_name, last_name')->from('users')->where_in('id', $chunk)->get()->result();
+        foreach ($rows as $row) {
+            $cache[(int) $row->id] = $row;
+        }
+    }
+    foreach ($missing as $id) {
+        if (!array_key_exists($id, $cache)) {
+            $cache[$id] = null;
+        }
+    }
+}
+
+function getUserFullName($userID) {
+    $id = (int) $userID;
+    if ($id <= 0) {
+        return 'Không xác định';
+    }
+    $cache = &_userRowCache();
+    if (!array_key_exists($id, $cache)) {
+        $ci = &get_instance();
+        $cache[$id] = $ci->ion_auth->user($id)->row();
+    }
+    $u = $cache[$id];
+    return $u ? ($u->first_name . ' ' . $u->last_name) : 'Không xác định';
 }
 
 function customerRequest ($customerID) {
@@ -229,19 +315,24 @@ function customerRequestNote($customerID) {
     }
     return "";
 }
-function isTaskNotifyCustomerEnd($taskID) {
-    date_default_timezone_set("Asia/Ho_Chi_Minh");
+function isTaskNotifyCustomerEnd($taskID, $taskRow = null) {
+    static $now = null;
+    if ($now === null) {
+        date_default_timezone_set("Asia/Ho_Chi_Minh");
+        $now = new DateTime("now", new DateTimeZone('Asia/Ho_Chi_Minh'));
+    }
 
-    $ci = & get_instance();
-    $ci->load->model('task_model', 'task_model');
-    $task = $ci->task_model->read_by_id($taskID);
+    if (is_object($taskRow)) {
+        $task = $taskRow;
+    } else {
+        $ci = & get_instance();
+        $ci->load->model('task_model', 'task_model');
+        $task = $ci->task_model->read_by_id($taskID);
+    }
 
-    if ($task && $task->warrantyPeriodEnd != '') {
-        $warrantyPeriodEnd = $task->warrantyPeriodEnd;
-
-        $d1 = new DateTime($warrantyPeriodEnd);
-        $d2 = new DateTime("now", new DateTimeZone('Asia/Ho_Chi_Minh'));
-        if (($d1 < $d2) && $task->notificationCustomer == 0 ) {
+    if ($task && !empty($task->warrantyPeriodEnd)) {
+        $d1 = new DateTime($task->warrantyPeriodEnd);
+        if (($d1 < $now) && (int) $task->notificationCustomer === 0) {
             return true;
         }
     }

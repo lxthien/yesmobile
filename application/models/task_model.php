@@ -74,6 +74,137 @@
             return $query;
         }
 
+        /**
+         * Gom toàn bộ dữ liệu trang /tasks/listTask từ 14/7 query lẻ xuống chỉ còn 2 query:
+         *  - Query 1: toàn bộ phiếu đang mở (taskType = 1 AND taskStatus = 0)
+         *  - Query 2: toàn bộ phiếu đã giao trong 2 ngày gần nhất (taskType = 1 AND taskStatus = 1)
+         * Giữ nguyên 100% điều kiện lọc và thứ tự sắp xếp của từng box.
+         */
+        public function readListTaskBuckets($shop = 0) {
+            $cols = 'id, code, customer_id, phoneType, phoneTypeCategory, phoneStatus, phonePass, phoneImei, phoneSim, phonePrice, notePrivate, note, features, phieu, khachMuonMay, updateNote, updateFlags, paymentMethod, useAccessories, manufactory, manufactory2, technicalFinish, notificationCustomer, timeNotificationCustomer, quickStatus, isCustomerVip, taskStatus, warrantyPeriodEnd, timeClosedTask, timeWarranty, createdBy, shop, created';
+
+            // 1) Toàn bộ phiếu đang mở (đang sửa / đã sửa / đã gọi)
+            $this->db->select($cols);
+            $this->db->from($this->primary_table);
+            $this->db->where('taskType', 1);
+            $this->db->where('taskStatus', 0);
+            if ($shop == 1) {
+                $this->db->where_in('shop', array(0, 1));
+            } else if ($shop == 2) {
+                $this->db->where('shop', 2);
+            } else {
+                $this->db->where_in('shop', array(0, 1, 2));
+            }
+            $openRows = $this->db->get()->result();
+
+            // 2) Toàn bộ phiếu đã giao từ đầu ngày cách đây 2 ngày đến nay
+            $nowDt = new DateTime(date('Y-m-d H:i:s', time()));
+            $twoDaysAgo = clone $nowDt;
+            $twoDaysAgo->sub(new DateInterval('P2D'));
+            $exact2DaysAgo = $twoDaysAgo->format('Y-m-d H:i:s');
+            $dayStart2DaysAgo = $twoDaysAgo->format('Y-m-d 00:00:00');
+            $dayEnd2DaysAgo = $twoDaysAgo->format('Y-m-d 23:59:59');
+
+            $this->db->select($cols);
+            $this->db->from($this->primary_table);
+            $this->db->where('taskType', 1);
+            $this->db->where('taskStatus', 1);
+            $this->db->where('timeClosedTask >=', $dayStart2DaysAgo);
+            if ($shop == 1) {
+                $this->db->where_in('shop', array(0, 1));
+            } else if ($shop == 2) {
+                $this->db->where('shop', 2);
+            } else {
+                $this->db->where_in('shop', array(0, 1, 2));
+            }
+            $this->db->order_by('timeClosedTask', 'desc');
+            $closedRows = $this->db->get()->result();
+
+            $sortBy = function (&$arr, $field) {
+                usort($arr, function ($a, $b) use ($field) {
+                    return strcmp((string) $a->$field, (string) $b->$field);
+                });
+            };
+
+            if ($shop != 0) {
+                $res = array(
+                    'tasks' => array(),
+                    'tasksPC' => array(),
+                    'tasksXac' => array(),
+                    'tasksFinish' => array(),
+                    'tasksNotifiedCustomer' => array(),
+                    'tasksCustomerReceived' => array(),
+                    'tasksCustomerReceivedWithPrice' => array(),
+                );
+                foreach ($openRows as $row) {
+                    if ((int) $row->notificationCustomer === 1) {
+                        $res['tasksNotifiedCustomer'][] = $row;
+                    } elseif ((int) $row->technicalFinish === 1) {
+                        $res['tasksFinish'][] = $row;
+                    } elseif (in_array((int) $row->technicalFinish, self::$doingTechnicalStatuses, true)) {
+                        $cat = (int) $row->phoneTypeCategory;
+                        if ($cat === 0) $res['tasks'][] = $row;
+                        elseif ($cat === 1) $res['tasksPC'][] = $row;
+                        elseif ($cat === 2) $res['tasksXac'][] = $row;
+                    }
+                }
+                foreach ($closedRows as $row) {
+                    if ($row->timeClosedTask >= $exact2DaysAgo) {
+                        $res['tasksCustomerReceived'][] = $row;
+                    }
+                    if ($row->timeClosedTask >= $dayStart2DaysAgo && $row->timeClosedTask <= $dayEnd2DaysAgo && (float) $row->phonePrice >= 300000) {
+                        $res['tasksCustomerReceivedWithPrice'][] = $row;
+                    }
+                }
+                $sortBy($res['tasks'], 'warrantyPeriodEnd');
+                $sortBy($res['tasksPC'], 'warrantyPeriodEnd');
+                $sortBy($res['tasksXac'], 'warrantyPeriodEnd');
+                $sortBy($res['tasksFinish'], 'created');
+                $sortBy($res['tasksNotifiedCustomer'], 'timeNotificationCustomer');
+                return $res;
+            }
+
+            $res = array(
+                'tasksVT' => array(), 'tasksLS' => array(),
+                'tasksPCVT' => array(), 'tasksPCLS' => array(),
+                'tasksXacVT' => array(), 'tasksXacLS' => array(),
+                'tasksFinishVT' => array(), 'tasksFinishLS' => array(),
+                'tasksNotifiedCustomerVT' => array(), 'tasksNotifiedCustomerLS' => array(),
+                'tasksCustomerReceivedVT' => array(), 'tasksCustomerReceivedLS' => array(),
+                'tasksCustomerReceivedWithPriceVT' => array(), 'tasksCustomerReceivedWithPriceLS' => array(),
+            );
+            foreach ($openRows as $row) {
+                $sfx = ((int) $row->shop === 2) ? 'LS' : 'VT';
+                if ((int) $row->notificationCustomer === 1) {
+                    $res['tasksNotifiedCustomer' . $sfx][] = $row;
+                } elseif ((int) $row->technicalFinish === 1) {
+                    $res['tasksFinish' . $sfx][] = $row;
+                } elseif (in_array((int) $row->technicalFinish, self::$doingTechnicalStatuses, true)) {
+                    $cat = (int) $row->phoneTypeCategory;
+                    if ($cat === 0) $res['tasks' . $sfx][] = $row;
+                    elseif ($cat === 1) $res['tasksPC' . $sfx][] = $row;
+                    elseif ($cat === 2) $res['tasksXac' . $sfx][] = $row;
+                }
+            }
+            foreach ($closedRows as $row) {
+                $sfx = ((int) $row->shop === 2) ? 'LS' : 'VT';
+                if ($row->timeClosedTask >= $exact2DaysAgo) {
+                    $res['tasksCustomerReceived' . $sfx][] = $row;
+                }
+                if ($row->timeClosedTask >= $dayStart2DaysAgo && $row->timeClosedTask <= $dayEnd2DaysAgo && (float) $row->phonePrice >= 300000) {
+                    $res['tasksCustomerReceivedWithPrice' . $sfx][] = $row;
+                }
+            }
+            foreach (array('VT', 'LS') as $sfx) {
+                $sortBy($res['tasks' . $sfx], 'warrantyPeriodEnd');
+                $sortBy($res['tasksPC' . $sfx], 'warrantyPeriodEnd');
+                $sortBy($res['tasksXac' . $sfx], 'warrantyPeriodEnd');
+                $sortBy($res['tasksFinish' . $sfx], 'created');
+                $sortBy($res['tasksNotifiedCustomer' . $sfx], 'timeNotificationCustomer');
+            }
+            return $res;
+        }
+
         public function read_list() {
             $this->db->select('*');
             $this->db->from($this->primary_table);

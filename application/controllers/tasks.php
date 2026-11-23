@@ -33,46 +33,19 @@
                 $shop = 2;
             }
 
-            if ($shop != 0) {
-                $data['tasks'] = $this->task_model->readListDoing($shop);
-                $data['tasksPC'] = $this->task_model->readListPCDoing($shop);
-                $data['tasksXac'] = $this->task_model->readListXacDoing($shop);
-                $data['tasksFinish'] = $this->task_model->readListFinish($shop);
-                $data['tasksNotifiedCustomer'] = $this->task_model->readListNotifiedCustomer($shop);
-                $data['tasksCustomerReceived'] = $this->task_model->readListCustomerReceived($shop);
-                $data['tasksCustomerReceivedWithPrice'] = $this->task_model->readListCustomerReceivedWithPrice($shop);
-                $data['view'] = 'customer/task/index';
-
-                $this->_prefetchCustomerRequest($data);
-                $this->load->view('customer', $data);
-            } else {
-                $data['tasksVT'] = $this->task_model->readListVTDoing();
-                $data['tasksLS'] = $this->task_model->readListLSDoing();
-                $data['tasksPCVT'] = $this->task_model->readListPCVTDoing();
-                $data['tasksPCLS'] = $this->task_model->readListPCLSDoing();
-                $data['tasksXacVT'] = $this->task_model->readListXacVTDoing();
-                $data['tasksXacLS'] = $this->task_model->readListXacLSDoing();
-                $data['tasksFinishVT'] = $this->task_model->readListVTFinish();
-                $data['tasksFinishLS'] = $this->task_model->readListLSFinish();
-                $data['tasksNotifiedCustomerVT'] = $this->task_model->readListVTNotifiedCustomer();
-                $data['tasksNotifiedCustomerLS'] = $this->task_model->readListLSNotifiedCustomer();
-                $data['tasksCustomerReceivedVT'] = $this->task_model->readListVTCustomerReceived();
-                $data['tasksCustomerReceivedLS'] = $this->task_model->readListLSCustomerReceived();
-                $data['tasksCustomerReceivedWithPriceVT'] = $this->task_model->readListVTCustomerReceivedWithPrice();
-                $data['tasksCustomerReceivedWithPriceLS'] = $this->task_model->readListLSCustomerReceivedWithPrice();
-
-                $data['view'] = 'customer/task/indexAdmin';
-                $this->_prefetchCustomerRequest($data);
-                $this->load->view('customer', $data);
-            }
+            $data = $this->task_model->readListTaskBuckets($shop);
+            $data['view'] = ($shop != 0) ? 'customer/task/index' : 'customer/task/indexAdmin';
+            $this->_prefetchCustomerRequest($data);
+            $this->load->view('customer', $data);
         }
 
         /**
-         * View gọi customerRequest() (số máy đã sửa) cho từng dòng phiếu.
-         * Đếm trước cho tất cả khách trên trang bằng 1 query để tránh mỗi dòng 1 query.
+         * View gọi customerRequest() (số máy đã sửa), tên/SĐT khách và tên nhân viên cho từng dòng phiếu.
+         * Đếm/nạp trước cho tất cả khách, nhân viên trên trang bằng 1 query mỗi bảng để tránh N+1.
          */
         private function _prefetchCustomerRequest($data) {
             $customerIDs = array();
+            $userIDs = array();
             $taskIDs = array();
             foreach ($data as $key => $rows) {
                 if (!is_array($rows)) {
@@ -84,12 +57,17 @@
                     if (is_object($row) && isset($row->customer_id)) {
                         $customerIDs[] = $row->customer_id;
                     }
+                    if (is_object($row) && isset($row->createdBy) && $row->createdBy > 0) {
+                        $userIDs[] = $row->createdBy;
+                    }
                     if (!$noBlink && is_object($row) && isset($row->id)) {
                         $taskIDs[] = $row->id;
                     }
                 }
             }
             $this->task_model->prefetchCountRequest($customerIDs);
+            prefetchCustomers($customerIDs);
+            prefetchUsers($userIDs);
             // Phiếu người khác vừa thay đổi mà mình chưa mở xem: nhấp nháy (xem taskBlinkClass() trong myhelper)
             $this->taskPageIds = array_values(array_unique(array_map('intval', $taskIDs)));
             $this->taskBlinkIds = $this->task_model->changedTaskIds($this->ion_auth->user()->row()->id, $this->taskPageIds);
