@@ -177,6 +177,12 @@
             $data['tasks'] = $this->task_model->customerRequest($customerID);
             $data['totalPrice'] = $this->task_model->countPriceCustomerRequest($customerID);
             $data['customer'] = $customer = $this->customer_model->read_by_id($customerID);
+            $this->load->model('inventory_model');
+            $invMap = array();
+            foreach ($this->inventory_model->readItems() as $inv) {
+                $invMap[(int) $inv->id] = $inv;
+            }
+            $data['inventoryMap'] = $invMap;
             $data['view'] = 'customer/information/histories';
             $this->load->view('customer', $data);
         }

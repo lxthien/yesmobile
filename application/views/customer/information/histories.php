@@ -37,16 +37,33 @@
                                 <tbody>
                                     <?php foreach ($tasks as $row): ?>
                                     <?php
-                                        // LK/SN: giữ nguyên nội dung cũ của cột LK/Sửa Ngoài
+                                        // LK/SN: NCC 1, NCC 2 và linh kiện lấy từ Kho
                                         $lkContent = '';
                                         if ($row->useAccessories == 1) {
                                             $lkContent = '<b style="display:block;color:#000080;"><u>Đặt linh kiện</u></b>';
-                                        } elseif ($row->useAccessories == 2) {
-                                            $lkContent = '<p style="display:block;color:#007802;margin:0;"><b style="font-weigh:bold;">'.$row->manufactory.'</b></p>';
+                                        } elseif ($row->useAccessories == 2 || trim((string) $row->manufactory) !== '') {
+                                            $lkContent = '<p style="display:block;color:#007802;margin:0;"><b>'.htmlspecialchars((string) $row->manufactory, ENT_QUOTES, 'UTF-8').'</b></p>';
                                         }
-                                        // Giá linh kiện hiện dưới nhà cung cấp
                                         if (!empty($row->accessoryPrice)) {
                                             $lkContent .= '<p style="display:block;color:red;margin:0;">'.number_format($row->accessoryPrice).'</p>';
+                                        }
+                                        if (!empty($row->manufactory2) || !empty($row->accessoryPrice2)) {
+                                            if (!empty($row->manufactory2)) {
+                                                $lkContent .= '<p style="display:block;color:#007802;margin:0;"><b>'.htmlspecialchars((string) $row->manufactory2, ENT_QUOTES, 'UTF-8').'</b></p>';
+                                            }
+                                            if (!empty($row->accessoryPrice2)) {
+                                                $lkContent .= '<p style="display:block;color:red;margin:0;">'.number_format($row->accessoryPrice2).'</p>';
+                                            }
+                                        }
+                                        $invId = isset($row->inventoryId) ? (int) $row->inventoryId : 0;
+                                        $invPrice = isset($row->inventoryPrice) ? (int) $row->inventoryPrice : 0;
+                                        if ($invId > 0 || $invPrice > 0) {
+                                            $invName = ($invId > 0 && isset($inventoryMap[$invId])) ? $inventoryMap[$invId]->name : '';
+                                            $invLabel = 'Kho' . ($invName !== '' ? ': ' . htmlspecialchars($invName, ENT_QUOTES, 'UTF-8') : '');
+                                            $lkContent .= '<p style="display:block;color:#007802;margin:0;"><b>' . $invLabel . '</b></p>';
+                                            if ($invPrice > 0) {
+                                                $lkContent .= '<p style="display:block;color:red;margin:0;">' . number_format($invPrice) . '</p>';
+                                            }
                                         }
                                     ?>
                                     <tr>

@@ -925,28 +925,35 @@ a.history-repair-again {
 .revenue-page .inner > .row > .col-lg-12,
 .statistics-page .outer,
 .statistics-page .inner,
-.statistics-page .inner > .row > .col-lg-12 {
+.statistics-page .inner > .row > .col-lg-12,
+.list-task-page .outer,
+.list-task-page .inner,
+.list-task-page .inner > .row > .col-lg-12 {
     padding-left: 0;
     padding-right: 0;
 }
 .revenue-page .outer,
-.statistics-page .outer {
+.statistics-page .outer,
+.list-task-page .outer {
     padding-top: 0;
     padding-bottom: 0;
 }
 .revenue-page .inner > .row,
-.statistics-page .inner > .row {
+.statistics-page .inner > .row,
+.list-task-page .inner > .row {
     margin-left: 0;
     margin-right: 0;
 }
 .revenue-page .box,
-.statistics-page .box {
+.statistics-page .box,
+.list-task-page .box {
     margin-top: 0;
     border-left: 0;
     border-right: 0;
 }
 .revenue-page .box > .body,
-.statistics-page .box > .body {
+.statistics-page .box > .body,
+.list-task-page .box > .body {
     padding-left: 10px;
     padding-right: 10px;
 }
