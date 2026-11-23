@@ -2,8 +2,8 @@
     $h = function ($text) { return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8'); };
     $saveItemUrl = base_url('tasks/saveInventoryItem');
     $saveCatUrl = base_url('tasks/saveCategory');
-    $invUrl = function ($params = array()) use ($filterShop, $filterCat) {
-        $base = array('shop' => $filterShop, 'cat' => $filterCat);
+    $invUrl = function ($params = array()) use ($filterShop, $filterCat, $filterType) {
+        $base = array('shop' => $filterShop, 'cat' => $filterCat, 'type' => $filterType);
         $q = array_filter(array_merge($base, $params), function ($v) { return $v !== '' && $v !== null && $v !== 0; });
         return base_url('tasks/inventory') . ($q ? '?' . http_build_query($q) : '');
     };
@@ -38,6 +38,11 @@
                                     <a class="btn btn-xs <?php echo $filterShop === 1 ? 'btn-primary' : 'btn-default'; ?>" href="<?php echo $invUrl(array('shop' => 1)); ?>">Vũng Tàu</a>
                                     <a class="btn btn-xs <?php echo $filterShop === 2 ? 'btn-primary' : 'btn-default'; ?>" href="<?php echo $invUrl(array('shop' => 2)); ?>">Long Sơn</a>
                                     &nbsp;&nbsp;
+                                    <span>Phân loại:</span>
+                                    <a class="btn btn-xs <?php echo $filterType === '' ? 'btn-primary' : 'btn-default'; ?>" href="<?php echo $invUrl(array('type' => '')); ?>">Tất cả</a>
+                                    <a class="btn btn-xs <?php echo $filterType === 1 ? 'btn-primary' : 'btn-default'; ?>" href="<?php echo $invUrl(array('type' => 1)); ?>">Linh kiện</a>
+                                    <a class="btn btn-xs <?php echo $filterType === 2 ? 'btn-primary' : 'btn-default'; ?>" href="<?php echo $invUrl(array('type' => 2)); ?>">Phụ kiện</a>
+                                    &nbsp;&nbsp;
                                     <span>Loại:</span>
                                     <a class="btn btn-xs <?php echo $filterCat === 0 ? 'btn-primary' : 'btn-default'; ?>" href="<?php echo $invUrl(array('cat' => 0)); ?>">Tất cả</a>
                                     <?php foreach ($activeInvCategories as $cat): ?>
@@ -58,12 +63,14 @@
                             <form id="<?php echo $fid; ?>" method="post" action="<?php echo $saveItemUrl; ?>">
                                 <input type="hidden" name="filterShop" value="<?php echo $h($filterShop); ?>">
                                 <input type="hidden" name="filterCat" value="<?php echo (int) $filterCat; ?>">
+                                <input type="hidden" name="filterType" value="<?php echo $h($filterType); ?>">
                             </form>
                             <?php endforeach; ?>
 
                             <table class="table table-bordered table-condensed table-data categories-table inventory-table">
                                 <thead>
                                     <tr>
+                                        <th style="width:110px;">Phân loại</th>
                                         <th>Loại LK / PK</th>
                                         <th>Tên linh kiện / phụ kiện</th>
                                         <th class="num" style="width:85px;">Số lượng</th>
@@ -78,6 +85,13 @@
                                 <tbody>
                                     <?php foreach ($itemRows as $item): $fid = 'invItemForm-' . ($item ? $item->id : 'new'); ?>
                                     <tr class="<?php echo !$item ? 'categories-new' : ($item->active ? '' : 'categories-hidden'); ?>">
+                                        <td>
+                                            <?php $selType = $item ? (int) $item->itemType : ($filterType !== '' ? (int) $filterType : 1); ?>
+                                            <select form="<?php echo $fid; ?>" name="itemType" class="form-control input-sm">
+                                                <option value="1" <?php echo $selType === 1 ? 'selected' : ''; ?>>Linh kiện</option>
+                                                <option value="2" <?php echo $selType === 2 ? 'selected' : ''; ?>>Phụ kiện</option>
+                                            </select>
+                                        </td>
                                         <td>
                                             <?php if ($item): ?>
                                             <input form="<?php echo $fid; ?>" type="hidden" name="id" value="<?php echo (int) $item->id; ?>">

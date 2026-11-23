@@ -27,14 +27,17 @@
                                         }
                                     }
                                     $curShopVal = isset($task->shop) && $task->shop ? (int) $task->shop : (isset($currentShop) ? (int) $currentShop : 1);
-                                    $renderInvOptions = function ($selectedId) use ($invItemsList, $curShopVal) {
+                                    $renderInvOptions = function ($selectedId, $onlyItemType = null) use ($invItemsList, $curShopVal) {
                                         foreach ($invItemsList as $it) {
                                             $isSelected = ((int) $it->id === (int) $selectedId);
                                             if ((int) $it->shop !== $curShopVal && !$isSelected) continue;
+                                            $itemType = isset($it->itemType) ? (int) $it->itemType : 1;
+                                            if ($onlyItemType !== null && $itemType !== (int) $onlyItemType && !$isSelected) continue;
                                             $qty = (int) $it->quantity;
                                             $outOfStock = ($qty <= 0 && !$isSelected);
                                             $qtyText = $qty > 0 ? ('Kho: ' . $qty) : 'Hết hàng';
-                                            $meta = '(' . $qtyText . ', giá ' . number_format($it->importPrice) . ')';
+                                            $suggestPrice = (int) $it->sellPrice;
+                                            $meta = '(' . $qtyText . ', giá ' . number_format($suggestPrice) . ')';
                                             $label = htmlspecialchars($it->name, ENT_QUOTES, 'UTF-8') . ' ' . $meta;
                                             echo '<option value="' . (int) $it->id . '"'
                                                 . ' data-cat="' . (int) $it->categoryId . '"'
@@ -92,7 +95,7 @@
                                         <div class="col-lg-10">
                                             <select name="inventoryId" id="saleInvItemSelect" class="chzn-select form-control">
                                                 <option value="0">-- Chọn phụ kiện từ kho --</option>
-                                                <?php $renderInvOptions($curInvId); ?>
+                                                <?php $renderInvOptions($curInvId, 2); ?>
                                             </select>
                                         </div>
                                     </div>
@@ -291,7 +294,7 @@
                                                 <span class="warehouse-sep">-</span>
                                                 <select name="inventoryId" id="invItemSelect" class="chzn-select form-control">
                                                     <option value="0">- Chọn linh kiện -</option>
-                                                    <?php $renderInvOptions($curInvId); ?>
+                                                    <?php $renderInvOptions($curInvId, 1); ?>
                                                 </select>
                                             </div>
                                         </div>

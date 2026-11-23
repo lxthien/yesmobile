@@ -873,12 +873,15 @@
             $shop = (string) $this->input->get('shop');
             $shop = in_array($shop, array('1', '2'), true) ? (int) $shop : '';
             $catId = (int) $this->input->get('cat');
+            $itemType = (string) $this->input->get('type');
+            $itemType = in_array($itemType, array('1', '2'), true) ? (int) $itemType : '';
 
             $data['invCategories'] = $this->task_category_model->readByType('inventory');
             $data['activeInvCategories'] = $this->task_category_model->readByType('inventory', true);
-            $data['items'] = $this->inventory_model->readItems($catId > 0 ? $catId : null, $shop !== '' ? $shop : null, false);
+            $data['items'] = $this->inventory_model->readItems($catId > 0 ? $catId : null, $shop !== '' ? $shop : null, false, $itemType !== '' ? $itemType : null);
             $data['filterShop'] = $shop;
             $data['filterCat'] = $catId;
+            $data['filterType'] = $itemType;
             $data['done'] = (string) $this->input->get('done');
             $data['view'] = 'customer/task/inventory';
             $this->load->view('customer', $data);
@@ -894,6 +897,7 @@
                     $sellPrice = (int) preg_replace('/[^\d]/', '', (string) $this->input->post('sellPrice'));
                     $this->inventory_model->saveItem($id, array(
                         'categoryId' => (int) $this->input->post('categoryId'),
+                        'itemType' => (int) $this->input->post('itemType'),
                         'name' => mb_substr($name, 0, 255, 'UTF-8'),
                         'quantity' => (int) $this->input->post('quantity'),
                         'importPrice' => $importPrice,
@@ -906,8 +910,10 @@
             $qs = array('done' => '1');
             $fShop = (string) $this->input->post('filterShop');
             $fCat = (int) $this->input->post('filterCat');
+            $fType = (string) $this->input->post('filterType');
             if ($fShop !== '') $qs['shop'] = $fShop;
             if ($fCat > 0) $qs['cat'] = $fCat;
+            if ($fType !== '') $qs['type'] = $fType;
             redirect(base_url('tasks/inventory') . '?' . http_build_query($qs));
         }
 

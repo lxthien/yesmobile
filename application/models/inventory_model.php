@@ -2,7 +2,7 @@
     class Inventory_model extends MY_Model {
 
         var $primary_table = 'inventory_items';
-        var $fields = array('id', 'categoryId', 'name', 'quantity', 'importPrice', 'sellPrice', 'shop', 'active', 'created', 'updated');
+        var $fields = array('id', 'categoryId', 'itemType', 'name', 'quantity', 'importPrice', 'sellPrice', 'shop', 'active', 'created', 'updated');
         var $required_fields = array('name');
         var $primary_key = 'id';
 
@@ -22,6 +22,7 @@
                 $this->db->query("CREATE TABLE IF NOT EXISTS `{$this->primary_table}` (
                     `id` INT(11) NOT NULL AUTO_INCREMENT,
                     `categoryId` INT(11) NOT NULL DEFAULT 0,
+                    `itemType` TINYINT(2) NOT NULL DEFAULT 1,
                     `name` VARCHAR(255) NOT NULL,
                     `quantity` INT(11) NOT NULL DEFAULT 0,
                     `importPrice` INT(11) NOT NULL DEFAULT 0,
@@ -33,6 +34,8 @@
                     PRIMARY KEY (`id`),
                     KEY `idx_inv_cat_shop` (`categoryId`, `shop`, `active`)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            } elseif (!$this->db->field_exists('itemType', $this->primary_table)) {
+                $this->db->query("ALTER TABLE `{$this->primary_table}` ADD COLUMN `itemType` TINYINT(2) NOT NULL DEFAULT 1 AFTER `categoryId`");
             }
             if ($this->db->table_exists('task_categories')) {
                 $count = (int) $this->db->where('type', 'inventory')->count_all_results('task_categories');
@@ -58,7 +61,7 @@
         }
 
         /** Danh sách mặt hàng trong kho (kèm tên danh mục) */
-        public function readItems($categoryId = null, $shop = null, $onlyActive = false) {
+        public function readItems($categoryId = null, $shop = null, $onlyActive = false, $itemType = null) {
             $this->db->select('i.*, c.name AS categoryName, c.sortOrder AS catSort', FALSE);
             $this->db->from($this->primary_table . ' i');
             $this->db->join('task_categories c', 'c.id = i.categoryId', 'left');
@@ -67,6 +70,9 @@
             }
             if ($shop !== null && $shop !== '') {
                 $this->db->where('i.shop', (int) $shop);
+            }
+            if ($itemType !== null && (int) $itemType > 0) {
+                $this->db->where('i.itemType', (int) $itemType);
             }
             if ($onlyActive) {
                 $this->db->where('i.active', 1);
@@ -92,6 +98,7 @@
             $now = date('Y-m-d H:i:s');
             $row = array(
                 'categoryId' => (int) $data['categoryId'],
+                'itemType' => (isset($data['itemType']) && (int) $data['itemType'] === 2) ? 2 : 1,
                 'name' => trim((string) $data['name']),
                 'quantity' => max(0, (int) $data['quantity']),
                 'importPrice' => max(0, (int) $data['importPrice']),

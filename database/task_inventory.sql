@@ -2,6 +2,7 @@
 CREATE TABLE IF NOT EXISTS `inventory_items` (
     `id` INT(11) NOT NULL AUTO_INCREMENT,
     `categoryId` INT(11) NOT NULL DEFAULT 0,
+    `itemType` TINYINT(2) NOT NULL DEFAULT 1,
     `name` VARCHAR(255) NOT NULL,
     `quantity` INT(11) NOT NULL DEFAULT 0,
     `importPrice` INT(11) NOT NULL DEFAULT 0,

@@ -1036,6 +1036,16 @@ a.history-repair-again {
     align-items: center;
     gap: 4px;
 }
+.inventory-page .inventory-table td:nth-child(1) {
+    width: 110px;
+}
+.inventory-page .inventory-table td:nth-child(2) {
+    width: 155px;
+}
+.inventory-page .inventory-table td:nth-child(3) {
+    width: auto;
+    min-width: 220px;
+}
 .revenue-table > tbody > tr > td {
     padding-top: 12px;
     padding-bottom: 12px;
