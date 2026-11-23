@@ -107,7 +107,7 @@
 
             $this->db->select($cols);
             $this->db->from($this->primary_table);
-            $this->db->where('taskType', 1);
+            $this->db->where_in('taskType', array(1, 4));
             $this->db->where('taskStatus', 1);
             $this->db->where('timeClosedTask >=', $dayStart2DaysAgo);
             if ($shop == 1) {
@@ -141,7 +141,7 @@
                         $res['tasksNotifiedCustomer'][] = $row;
                     } elseif ((int) $row->technicalFinish === 1) {
                         $res['tasksFinish'][] = $row;
-                    } elseif (in_array((int) $row->technicalFinish, self::$doingTechnicalStatuses, true)) {
+                    } elseif (in_array((int) $row->technicalFinish, self::$doingTechnicalStatuses, true) && $row->phoneTypeCategory !== null && $row->phoneTypeCategory !== '') {
                         $cat = (int) $row->phoneTypeCategory;
                         if ($cat === 0) $res['tasks'][] = $row;
                         elseif ($cat === 1) $res['tasksPC'][] = $row;
@@ -179,7 +179,7 @@
                     $res['tasksNotifiedCustomer' . $sfx][] = $row;
                 } elseif ((int) $row->technicalFinish === 1) {
                     $res['tasksFinish' . $sfx][] = $row;
-                } elseif (in_array((int) $row->technicalFinish, self::$doingTechnicalStatuses, true)) {
+                } elseif (in_array((int) $row->technicalFinish, self::$doingTechnicalStatuses, true) && $row->phoneTypeCategory !== null && $row->phoneTypeCategory !== '') {
                     $cat = (int) $row->phoneTypeCategory;
                     if ($cat === 0) $res['tasks' . $sfx][] = $row;
                     elseif ($cat === 1) $res['tasksPC' . $sfx][] = $row;
@@ -564,7 +564,7 @@
         public function getAllTask($timeFrom, $timeTo) {
             $this->db->select('*');
             $this->db->from($this->primary_table);
-            $this->db->where('taskType', 1);
+            $this->db->where_in('taskType', array(1, 4));
             $this->db->where('taskStatus', 1);
             //$this->db->where('phonePrice >=', 0);
             //$this->db->where_in('shop', array(0, 1, 2));
@@ -579,7 +579,7 @@
         public function getAllTaskVT($timeFrom, $timeTo) {
             $this->db->select('COUNT(id) as taskVT, ' . self::revenueSql() . ' as totalPriceVT', FALSE);
             $this->db->from($this->primary_table);
-            $this->db->where('taskType', 1);
+            $this->db->where_in('taskType', array(1, 4));
             $this->db->where('taskStatus', 1);
             //$this->db->where('phonePrice >=', 0);
             $this->db->where_in('shop', array(0, 1));
@@ -594,7 +594,7 @@
         public function getAllTaskLS($timeFrom, $timeTo) {
             $this->db->select('COUNT(id) as taskLS, ' . self::revenueSql() . ' as totalPriceLS', FALSE);
             $this->db->from($this->primary_table);
-            $this->db->where('taskType', 1);
+            $this->db->where_in('taskType', array(1, 4));
             $this->db->where('taskStatus', 1);
             //$this->db->where('phonePrice >=', 0);
             $this->db->where('shop', 2);
@@ -786,7 +786,7 @@
          */
         private function _statsFilter($timeFrom, $timeTo, $shop) {
             $this->db->from($this->primary_table);
-            $this->db->where('taskType', 1);
+            $this->db->where_in('taskType', array(1, 4));
             $this->db->where('taskStatus', 1);
             $this->db->where('timeClosedTask >=', $timeFrom);
             $this->db->where('timeClosedTask <', $timeTo);

@@ -203,26 +203,26 @@
                     $id = "";
                 }
 
-                $task['taskName'] = $this->input->post('taskName');
-                $task['taskType'] = $this->input->post('taskType');
-                $task['customer_id'] = $this->input->post('customer_id');
-                $task['phoneType'] = $this->input->post('phoneType');
-                $task['phoneTypeCategory'] = $this->input->post('phoneTypeCategory');
-                $task['phoneImei'] = $this->input->post('phoneImei');
-                $task['notePrivate'] = $this->input->post('notePrivate');
-                $task['phonePass'] = $this->input->post('phonePass');
-                $task['phonePrice'] = str_replace(',', '', $this->input->post('phonePrice'));
-                $task['phoneStatus'] = $this->input->post('phoneStatus');
-                $task['phoneSim'] = $this->input->post('phoneSim');
-                $task['technicalFinish'] = $this->input->post('technicalFinish');
-                $task['notificationCustomer'] = $this->input->post('notificationCustomer');
-                $task['quickStatus'] = $this->input->post('quickStatus');
-                $task['isCustomerVip'] = $this->input->post('isCustomerVip');
-                $task['taskStatus'] = $this->input->post('taskStatus');
-                $task['timeWarranty'] = $this->input->post('timeWarranty') ? $this->input->post('timeWarranty') : 0;
-                $task['useAccessories'] = $this->input->post('useAccessories');
-                $task['note'] = $this->input->post('note');
-                $task['manufactory'] = $this->input->post('manufactory');
+                $task['taskName'] = (string) $this->input->post('taskName');
+                $task['taskType'] = (int) $this->input->post('taskType');
+                $task['customer_id'] = (int) $this->input->post('customer_id');
+                $task['phoneType'] = (string) $this->input->post('phoneType');
+                $task['phoneTypeCategory'] = (int) $this->input->post('phoneTypeCategory');
+                $task['phoneImei'] = (string) $this->input->post('phoneImei');
+                $task['notePrivate'] = (string) $this->input->post('notePrivate');
+                $task['phonePass'] = (string) $this->input->post('phonePass');
+                $task['phonePrice'] = str_replace(',', '', (string) $this->input->post('phonePrice'));
+                $task['phoneStatus'] = (string) $this->input->post('phoneStatus');
+                $task['phoneSim'] = (string) $this->input->post('phoneSim');
+                $task['technicalFinish'] = (int) $this->input->post('technicalFinish');
+                $task['notificationCustomer'] = (int) $this->input->post('notificationCustomer');
+                $task['quickStatus'] = (int) $this->input->post('quickStatus');
+                $task['isCustomerVip'] = (int) $this->input->post('isCustomerVip');
+                $task['taskStatus'] = (int) $this->input->post('taskStatus');
+                $task['timeWarranty'] = $this->input->post('timeWarranty') ? (int) $this->input->post('timeWarranty') : 0;
+                $task['useAccessories'] = (int) $this->input->post('useAccessories');
+                $task['note'] = (string) $this->input->post('note');
+                $task['manufactory'] = (string) $this->input->post('manufactory');
                 // Giá linh kiện (tổng giá LK + phí ship): chỉ giữ chữ số, bỏ dấu phẩy/chấm
                 $accessoryPrice = preg_replace('/[^\d]/', '', (string) $this->input->post('accessoryPrice'));
                 $task['accessoryPrice'] = $accessoryPrice === '' ? 0 : (int) $accessoryPrice;
@@ -244,8 +244,8 @@
                     }
                 }
                 $task['features'] = taskMergeFeatures($this->input->post('features'), $this->input->post('featureFlags'));
-                $task['phieu'] = $this->input->post('phieu');
-                $task['khachMuonMay'] = $this->input->post('khachMuonMay');
+                $task['phieu'] = (int) $this->input->post('phieu');
+                $task['khachMuonMay'] = (int) $this->input->post('khachMuonMay');
 
                 // Mục Cập nhật: chữ tự nhập + các ô tick (chỉ nhận mã hợp lệ)
                 $task['updateNote'] = (string) $this->input->post('updateNote');
@@ -317,6 +317,8 @@
                     $dateAndTime = $this->input->post('warrantyPeriodEnd').' '.$this->input->post('warrantyPeriodTimeEnd');
                     $warrantyPeriodEnd = new DateTime($dateAndTime);
                     $task['warrantyPeriodEnd'] = $warrantyPeriodEnd->format('Y-m-d H:i:s');
+                } elseif (trim($id) === '') {
+                    $task['warrantyPeriodEnd'] = date('Y-m-d H:i:s');
                 }
 
                 $result = '';
@@ -487,7 +489,14 @@
                         $this->task_model->update($task);
                         redirect(base_url('tasks/listTask'));
                     } else {
-                        show_error($result);
+                        set_status_header(500);
+                        echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lỗi lưu phiếu</title></head>'
+                            . '<body style="font-family:Arial,sans-serif;padding:30px;">'
+                            . '<h3 style="color:red;">Không thể lưu phiếu</h3>'
+                            . '<p>' . htmlspecialchars((string) $result, ENT_QUOTES, 'UTF-8') . '</p>'
+                            . '<p><a href="javascript:history.back()">&laquo; Quay lại form</a></p>'
+                            . '</body></html>';
+                        exit;
                     }
                 }
             } else {
