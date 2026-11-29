@@ -189,6 +189,88 @@ function getUserFullName($userID) {
     return $u ? ($u->first_name . ' ' . $u->last_name) : 'Không xác định';
 }
 
+function &_inventoryNameCache() {
+    static $cache = array();
+    return $cache;
+}
+
+/** Nạp trước tên mặt hàng trong kho bằng 1 query IN (...) để hiển thị ở cột Ghi chú /tasks/listTask */
+function prefetchInventoryNames($inventoryIDs) {
+    $ids = array_values(array_unique(array_filter(array_map('intval', (array) $inventoryIDs))));
+    if (!$ids) {
+        return;
+    }
+    $cache = &_inventoryNameCache();
+    $missing = array();
+    foreach ($ids as $id) {
+        if (!array_key_exists($id, $cache)) {
+            $missing[] = $id;
+        }
+    }
+    if (!$missing) {
+        return;
+    }
+    $ci = &get_instance();
+    if (!$ci->db->table_exists('inventory_items')) {
+        return;
+    }
+    foreach (array_chunk($missing, 200) as $chunk) {
+        $rows = $ci->db->select('id, name')->from('inventory_items')->where_in('id', $chunk)->get()->result();
+        foreach ($rows as $row) {
+            $cache[(int) $row->id] = (string) $row->name;
+        }
+    }
+    foreach ($missing as $id) {
+        if (!array_key_exists($id, $cache)) {
+            $cache[$id] = '';
+        }
+    }
+}
+
+function getInventoryItemName($inventoryID) {
+    $id = (int) $inventoryID;
+    if ($id <= 0) {
+        return '';
+    }
+    $cache = &_inventoryNameCache();
+    if (!array_key_exists($id, $cache)) {
+        $ci = &get_instance();
+        if ($ci->db->table_exists('inventory_items')) {
+            $row = $ci->db->select('name')->from('inventory_items')->where('id', $id)->get()->row();
+            $cache[$id] = $row ? (string) $row->name : '';
+        } else {
+            $cache[$id] = '';
+        }
+    }
+    return $cache[$id];
+}
+
+/** Hiển thị thông tin LK/SN (NCC 1, NCC 2) và Linh kiện trong kho ở cột Ghi chú trang /tasks/listTask */
+function taskAccessoriesNoteHtml($row) {
+    $parts = array();
+    $m1 = isset($row->manufactory) ? trim((string) $row->manufactory) : '';
+    $m2 = isset($row->manufactory2) ? trim((string) $row->manufactory2) : '';
+    if ((int) $row->useAccessories === 1) {
+        $parts[] = '<b style="display:block;color:#000080;"><u>Đặt linh kiện</u></b>';
+    }
+    if ((int) $row->useAccessories === 2 || $m1 !== '' || $m2 !== '') {
+        $suppliers = array();
+        if ($m1 !== '') $suppliers[] = htmlspecialchars($m1, ENT_QUOTES, 'UTF-8');
+        if ($m2 !== '') $suppliers[] = htmlspecialchars($m2, ENT_QUOTES, 'UTF-8');
+        $parts[] = '<p style="display:block;color:#007802;margin:0;">LK/SN: <b>' . implode(' + ', $suppliers) . '</b></p>';
+    }
+    $invId = isset($row->inventoryId) ? (int) $row->inventoryId : 0;
+    if ($invId > 0) {
+        $invName = getInventoryItemName($invId);
+        $label = $invName !== '' ? htmlspecialchars($invName, ENT_QUOTES, 'UTF-8') : ('#' . $invId);
+        $parts[] = '<p style="display:block;color:#007802;margin:0;">Kho: <b>' . $label . '</b></p>';
+    }
+    if (!$parts) {
+        return '';
+    }
+    return taskNoteGap($row, 'accessories') . implode('', $parts);
+}
+
 function customerRequest ($customerID) {
     $ci = & get_instance();
     $ci->load->model('task_model', 'task_model');

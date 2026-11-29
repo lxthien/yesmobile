@@ -81,7 +81,7 @@
          * Giữ nguyên 100% điều kiện lọc và thứ tự sắp xếp của từng box.
          */
         public function readListTaskBuckets($shop = 0) {
-            $cols = 'id, code, customer_id, phoneType, phoneTypeCategory, phoneStatus, phonePass, phoneImei, phoneSim, phonePrice, notePrivate, note, features, phieu, khachMuonMay, updateNote, updateFlags, paymentMethod, useAccessories, manufactory, manufactory2, technicalFinish, notificationCustomer, timeNotificationCustomer, quickStatus, isCustomerVip, taskStatus, warrantyPeriodEnd, timeClosedTask, timeWarranty, createdBy, shop, created';
+            $cols = 'id, code, customer_id, phoneType, phoneTypeCategory, phoneStatus, phonePass, phoneImei, phoneSim, phonePrice, notePrivate, note, features, phieu, khachMuonMay, updateNote, updateFlags, paymentMethod, useAccessories, manufactory, manufactory2, inventoryId, inventoryPrice, technicalFinish, notificationCustomer, timeNotificationCustomer, quickStatus, isCustomerVip, taskStatus, warrantyPeriod, warrantyPeriodEnd, timeClosedTask, timeWarranty, createdBy, shop, created';
 
             // 1) Toàn bộ phiếu đang mở (đang sửa / đã sửa / đã gọi)
             $this->db->select($cols);

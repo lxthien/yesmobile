@@ -58,8 +58,7 @@
                                             <td><?php echo $row->phoneSim; ?></td>
                                             <td>
                                                 <?php echo $row->notePrivate; ?>
-                                                <?php echo $row->useAccessories == 1 ? taskNoteGap($row, 'accessories').'<b style="display:block;color:#000080;"><u>Đặt linh kiện</u></b>' : ''; ?>
-                                                <?php echo $row->useAccessories == 2 ? taskNoteGap($row, 'accessories').'<p style="display:block;color:#007802;">LK/SN: <b style="font-weigh:bold;">'.$row->manufactory.'</b></p>' : ''; ?>
+                                                <?php echo taskAccessoriesNoteHtml($row); ?>
                                                 <?php echo $row->phieu == 1 ? taskNoteGap($row, 'phieu').'<p style="display:block;color:#007802;"><b style="font-weigh:bold;">'.'Không phiếu'.'</b></p>' : ''; ?>
                                                 <?php echo $row->khachMuonMay == 1 ? taskNoteGap($row, 'khachMuonMay').'<p style="display:block;color:#007802;"><b style="font-weigh:bold;">'.'Khách mượn máy cửa hàng'.'</b></p>' : ''; ?>
                                             </td>
@@ -148,8 +147,7 @@
                                             <td><?php echo $row->phoneSim; ?></td>
                                             <td>
                                                 <?php echo $row->notePrivate; ?>
-                                                <?php echo $row->useAccessories == 1 ? taskNoteGap($row, 'accessories').'<b style="display:block;color:#000080;"><u>Đặt linh kiện</u></b>' : ''; ?>
-                                                <?php echo $row->useAccessories == 2 ? taskNoteGap($row, 'accessories').'<p style="display:block;color:#007802;">LK/SN: <b style="font-weigh:bold;">'.$row->manufactory.'</b></p>' : ''; ?>
+                                                <?php echo taskAccessoriesNoteHtml($row); ?>
                                                 <?php echo $row->phieu == 1 ? taskNoteGap($row, 'phieu').'<p style="display:block;color:#007802;"><b style="font-weigh:bold;">'.'Không phiếu'.'</b></p>' : ''; ?>
                                                 <?php echo $row->khachMuonMay == 1 ? taskNoteGap($row, 'khachMuonMay').'<p style="display:block;color:#007802;"><b style="font-weigh:bold;">'.'Khách mượn máy cửa hàng'.'</b></p>' : ''; ?>
                                             </td>
@@ -238,8 +236,7 @@
                                             <td><?php echo $row->phoneSim; ?></td>
                                             <td>
                                                 <?php echo $row->notePrivate; ?>
-                                                <?php echo $row->useAccessories == 1 ? taskNoteGap($row, 'accessories').'<b style="display:block;color:#000080;"><u>Đặt linh kiện</u></b>' : ''; ?>
-                                                <?php echo $row->useAccessories == 2 ? taskNoteGap($row, 'accessories').'<p style="display:block;color:#007802;">LK/SN: <b style="font-weigh:bold;">'.$row->manufactory.'</b></p>' : ''; ?>
+                                                <?php echo taskAccessoriesNoteHtml($row); ?>
                                                 <?php echo $row->phieu == 1 ? taskNoteGap($row, 'phieu').'<p style="display:block;color:#007802;"><b style="font-weigh:bold;">'.'Không phiếu'.'</b></p>' : ''; ?>
                                                 <?php echo $row->khachMuonMay == 1 ? taskNoteGap($row, 'khachMuonMay').'<p style="display:block;color:#007802;"><b style="font-weigh:bold;">'.'Khách mượn máy cửa hàng'.'</b></p>' : ''; ?>
                                             </td>
@@ -327,8 +324,7 @@
                                             <td><?php echo $row->phoneSim; ?></td>
                                             <td>
                                                 <?php echo $row->notePrivate; ?>
-                                                <?php echo $row->useAccessories == 1 ? taskNoteGap($row, 'accessories').'<b style="display:block;color:#000080;"><u>Đặt linh kiện</u></b>' : ''; ?>
-                                                <?php echo $row->useAccessories == 2 ? taskNoteGap($row, 'accessories').'<p style="display:block;color:#007802;">LK/SN: <b style="font-weigh:bold;">'.$row->manufactory.'</b></p>' : ''; ?>
+                                                <?php echo taskAccessoriesNoteHtml($row); ?>
                                                 <?php echo $row->phieu == 1 ? taskNoteGap($row, 'phieu').'<p style="display:block;color:#007802;"><b style="font-weigh:bold;">'.'Không phiếu'.'</b></p>' : ''; ?>
                                                 <?php echo $row->khachMuonMay == 1 ? taskNoteGap($row, 'khachMuonMay').'<p style="display:block;color:#007802;"><b style="font-weigh:bold;">'.'Khách mượn máy cửa hàng'.'</b></p>' : ''; ?>
                                             </td>
@@ -416,8 +412,7 @@
                                             <td><?php echo $row->phoneSim; ?></td>
                                             <td>
                                                 <?php echo $row->notePrivate; ?>
-                                                <?php echo $row->useAccessories == 1 ? taskNoteGap($row, 'accessories').'<b style="display:block;color:#000080;"><u>Đặt linh kiện</u></b>' : ''; ?>
-                                                <?php echo $row->useAccessories == 2 ? taskNoteGap($row, 'accessories').'<p style="display:block;color:#007802;">LK/SN: <b style="font-weigh:bold;">'.$row->manufactory.'</b></p>' : ''; ?>
+                                                <?php echo taskAccessoriesNoteHtml($row); ?>
                                                 <?php echo $row->phieu == 1 ? taskNoteGap($row, 'phieu').'<p style="display:block;color:#007802;"><b style="font-weigh:bold;">'.'Không phiếu'.'</b></p>' : ''; ?>
                                                 <?php echo $row->khachMuonMay == 1 ? taskNoteGap($row, 'khachMuonMay').'<p style="display:block;color:#007802;"><b style="font-weigh:bold;">'.'Khách mượn máy cửa hàng'.'</b></p>' : ''; ?>
                                             </td>
@@ -506,8 +501,7 @@
                                             <td><?php echo $row->phoneSim; ?></td>
                                             <td>
                                                 <?php echo $row->notePrivate; ?>
-                                                <?php echo $row->useAccessories == 1 ? taskNoteGap($row, 'accessories').'<b style="display:block;color:#000080;"><u>Đặt linh kiện</u></b>' : ''; ?>
-                                                <?php echo $row->useAccessories == 2 ? taskNoteGap($row, 'accessories').'<p style="display:block;color:#007802;">LK/SN: <b style="font-weigh:bold;">'.$row->manufactory.'</b></p>' : ''; ?>
+                                                <?php echo taskAccessoriesNoteHtml($row); ?>
                                                 <?php echo $row->phieu == 1 ? taskNoteGap($row, 'phieu').'<p style="display:block;color:#007802;"><b style="font-weigh:bold;">'.'Không phiếu'.'</b></p>' : ''; ?>
                                                 <?php echo $row->khachMuonMay == 1 ? taskNoteGap($row, 'khachMuonMay').'<p style="display:block;color:#007802;"><b style="font-weigh:bold;">'.'Khách mượn máy cửa hàng'.'</b></p>' : ''; ?>
                                             </td>
@@ -596,8 +590,7 @@
                                             <td><?php echo $row->phoneSim; ?></td>
                                             <td>
                                                 <?php echo $row->notePrivate; ?>
-                                                <?php echo $row->useAccessories == 1 ? taskNoteGap($row, 'accessories').'<b style="display:block;color:#000080;"><u>Đặt linh kiện</u></b>' : ''; ?>
-                                                <?php echo $row->useAccessories == 2 ? taskNoteGap($row, 'accessories').'<p style="display:block;color:#007802;">LK/SN: <b style="font-weigh:bold;">'.$row->manufactory.'</b></p>' : ''; ?>
+                                                <?php echo taskAccessoriesNoteHtml($row); ?>
                                                 <?php echo $row->phieu == 1 ? taskNoteGap($row, 'phieu').'<p style="display:block;color:#007802;"><b style="font-weigh:bold;">'.'Không phiếu'.'</b></p>' : ''; ?>
                                                 <?php echo $row->khachMuonMay == 1 ? taskNoteGap($row, 'khachMuonMay').'<p style="display:block;color:#007802;"><b style="font-weigh:bold;">'.'Khách mượn máy cửa hàng'.'</b></p>' : ''; ?>
                                             </td>

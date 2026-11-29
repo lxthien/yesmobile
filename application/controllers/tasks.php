@@ -46,6 +46,7 @@
         private function _prefetchCustomerRequest($data) {
             $customerIDs = array();
             $userIDs = array();
+            $inventoryIDs = array();
             $taskIDs = array();
             foreach ($data as $key => $rows) {
                 if (!is_array($rows)) {
@@ -60,6 +61,9 @@
                     if (is_object($row) && isset($row->createdBy) && $row->createdBy > 0) {
                         $userIDs[] = $row->createdBy;
                     }
+                    if (is_object($row) && isset($row->inventoryId) && $row->inventoryId > 0) {
+                        $inventoryIDs[] = $row->inventoryId;
+                    }
                     if (!$noBlink && is_object($row) && isset($row->id)) {
                         $taskIDs[] = $row->id;
                     }
@@ -68,6 +72,7 @@
             $this->task_model->prefetchCountRequest($customerIDs);
             prefetchCustomers($customerIDs);
             prefetchUsers($userIDs);
+            prefetchInventoryNames($inventoryIDs);
             // Phiếu người khác vừa thay đổi mà mình chưa mở xem: nhấp nháy (xem taskBlinkClass() trong myhelper)
             $this->taskPageIds = array_values(array_unique(array_map('intval', $taskIDs)));
             $this->taskBlinkIds = $this->task_model->changedTaskIds($this->ion_auth->user()->row()->id, $this->taskPageIds);

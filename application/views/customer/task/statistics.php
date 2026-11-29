@@ -299,33 +299,39 @@
                                 </div>
                             </div>
                             <div class="row">
-                                <?php foreach (array(
-                                    array('Theo thương hiệu', 'Thương hiệu', $byBrand, $brandNames, 'brand'),
-                                    array('Theo hạng mục sửa', 'Hạng mục', $byRepair, $repairNames, 'cat'),
-                                ) as $block): list($title, $column, $list, $names, $param) = $block; ?>
+                                <?php
+                                    $totalProfit = $profit($summary);
+                                    foreach (array(
+                                        array('Theo thương hiệu', 'Thương hiệu', $byBrand, $brandNames, 'brand'),
+                                        array('Theo hạng mục sửa', 'Hạng mục', $byRepair, $repairNames, 'cat'),
+                                    ) as $block): list($title, $column, $list, $names, $param) = $block;
+                                ?>
                                 <div class="col-lg-6">
                                     <h4 class="stats-title"><?php echo $title; ?></h4>
+                                    <div class="table-responsive">
                                     <table class="table table-bordered table-condensed table-striped table-hover table-data stats-table">
                                         <thead>
                                             <tr>
                                                 <th><?php echo $column; ?></th>
                                                 <th class="num">Số máy</th>
                                                 <th class="num">Doanh thu</th>
-                                                <th class="num">Linh kiện</th>
-                                                <th class="num stats-profit">Lợi nhuận</th>
                                                 <th class="num">% doanh thu</th>
+                                                <th class="num stats-accessory">Linh kiện</th>
+                                                <th class="num stats-profit">Lợi nhuận</th>
+                                                <th class="num stats-profit">% lợi nhuận</th>
                                                 <th class="num">Không sửa</th>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            <?php foreach ($list as $id => $row): ?>
+                                            <?php foreach ($list as $id => $row): $rowProfit = $profit($row); ?>
                                             <tr class="<?php echo $id == 0 ? 'stats-unclassified' : ''; ?>">
                                                 <td><a href="<?php echo $statsUrl(array($param => $id)); ?>#chi-tiet"><?php echo $h($names[$id]); ?></a></td>
                                                 <td class="num"><b><?php echo $money($row['total']); ?></b></td>
                                                 <td class="num"><?php echo $money($row['revenue']); ?></td>
-                                                <td class="num"><?php echo $row['accessory'] ? $money($row['accessory']) : ''; ?></td>
-                                                <td class="num stats-profit"><?php echo $money($profit($row)); ?></td>
                                                 <td class="num"><?php echo $percent($row['revenue'], $summary['revenue']); ?></td>
+                                                <td class="num stats-accessory"><?php echo $row['accessory'] ? $money($row['accessory']) : ''; ?></td>
+                                                <td class="num stats-profit"><?php echo $money($rowProfit); ?></td>
+                                                <td class="num stats-profit"><?php echo $totalProfit != 0 ? $percent($rowProfit, $totalProfit) : '-'; ?></td>
                                                 <td class="num"><?php echo $row['noRepair'] ? $money($row['noRepair']) : ''; ?></td>
                                             </tr>
                                             <?php endforeach; ?>
@@ -333,13 +339,15 @@
                                                 <td>Tổng</td>
                                                 <td class="num"><?php echo $money($summary['total']); ?></td>
                                                 <td class="num"><?php echo $money($summary['revenue']); ?></td>
-                                                <td class="num"><?php echo $money($summary['accessory']); ?></td>
-                                                <td class="num stats-profit"><?php echo $money($profit($summary)); ?></td>
                                                 <td class="num">100%</td>
+                                                <td class="num stats-accessory"><?php echo $money($summary['accessory']); ?></td>
+                                                <td class="num stats-profit"><?php echo $money($totalProfit); ?></td>
+                                                <td class="num stats-profit"><?php echo $totalProfit != 0 ? '100%' : '-'; ?></td>
                                                 <td class="num"><?php echo $money($summary['noRepair']); ?></td>
                                             </tr>
                                         </tbody>
                                     </table>
+                                    </div>
                                 </div>
                                 <?php endforeach; ?>
                             </div>

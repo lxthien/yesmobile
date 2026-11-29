@@ -886,6 +886,28 @@ a.history-repair-again {
     color: #e00000 !important;
     font-weight: bold !important;
 }
+.statistics-page th.stats-accessory,
+.statistics-page td.stats-accessory {
+    font-style: italic;
+}
+.statistics-page .box > .body .row {
+    margin-left: -12px;
+    margin-right: -12px;
+}
+.statistics-page .box > .body [class*="col-"] {
+    padding-left: 12px;
+    padding-right: 12px;
+    margin-bottom: 14px;
+}
+.statistics-page .stats-table th,
+.statistics-page .stats-table td {
+    padding: 5px 6px;
+    font-size: 12px;
+}
+.statistics-page .stats-table th.num,
+.statistics-page .stats-table td.num {
+    white-space: nowrap;
+}
 .statistics-page .stats-year-label {
     font-weight: bold;
     color: #000080;
