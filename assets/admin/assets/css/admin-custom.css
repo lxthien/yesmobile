@@ -902,7 +902,6 @@ a.history-repair-again {
 .statistics-page .stats-table th,
 .statistics-page .stats-table td {
     padding: 5px 6px;
-    font-size: 12px;
 }
 .statistics-page .stats-table th.num,
 .statistics-page .stats-table td.num {

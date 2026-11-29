@@ -52,7 +52,12 @@
             }
             $checked = true;
             if (!$this->db->field_exists('manufactory2', $this->primary_table)) {
-                $this->db->query("ALTER TABLE `{$this->primary_table}` ADD COLUMN `manufactory2` VARCHAR(255) NOT NULL DEFAULT '' AFTER `manufactory`");
+                $this->db->query("ALTER TABLE `{$this->primary_table}` ADD COLUMN `manufactory2` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' AFTER `manufactory`");
+            } else {
+                $col = $this->db->query("SHOW FULL COLUMNS FROM `{$this->primary_table}` WHERE Field = 'manufactory2'")->row();
+                if ($col && isset($col->Collation) && strpos((string) $col->Collation, 'latin1') === 0) {
+                    $this->db->query("ALTER TABLE `{$this->primary_table}` MODIFY COLUMN `manufactory2` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT ''");
+                }
             }
             if (!$this->db->field_exists('accessoryPrice2', $this->primary_table)) {
                 $this->db->query("ALTER TABLE `{$this->primary_table}` ADD COLUMN `accessoryPrice2` INT(11) NOT NULL DEFAULT 0 AFTER `accessoryPrice`");

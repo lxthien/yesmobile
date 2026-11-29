@@ -395,10 +395,7 @@
                     if ($currentTask->note != $task['note']) {
                         $tracks['note'] = array('from'=>$currentTask->note, 'to'=>$task['note']);
                     }
-                    if ($currentTask->note != $task['note']) {
-                        $tracks['manufactory'] = array('from'=>$currentTask->manufactory, 'to'=>$task['manufactory']);
-                    }
-                    foreach (array('updateNote', 'updateFlags', 'paymentMethod', 'accessoryPrice', 'accessoryPrice2') as $newField) {
+                    foreach (array('manufactory', 'manufactory2', 'updateNote', 'updateFlags', 'paymentMethod', 'accessoryPrice', 'accessoryPrice2') as $newField) {
                         $oldValue = isset($currentTask->$newField) ? (string) $currentTask->$newField : '';
                         if ($oldValue != $task[$newField]) {
                             $tracks[$newField] = array('from'=>$oldValue, 'to'=>$task[$newField]);
@@ -438,14 +435,13 @@
                     }
                     if (sizeof($tracks) > 0) {
                         $tasks_histories['tracks'] = json_encode($tracks);
+                        $tasks_histories['user_id'] = $this->ion_auth->user()->row()->id;
+                        $tasks_histories['task_id'] = $id;
+                        $createDate = new DateTime(date('Y-m-d H:i:s'));
+                        $createDate->setTimezone(new DateTimeZone('UTC'));
+                        $tasks_histories['created'] = $createDate->format('Y-m-d H:i:s');
+                        $this->tasks_histories_model->add($tasks_histories);
                     }
-                    $tasks_histories['user_id'] = $this->ion_auth->user()->row()->id;
-                    $tasks_histories['task_id'] = $id;
-                    $createDate = new DateTime(date('Y-m-d H:i:s'));
-                    $createDate->setTimezone(new DateTimeZone('UTC'));
-                    $tasks_histories['created'] = $createDate->format('Y-m-d H:i:s');
-                    
-                    $this->tasks_histories_model->add($tasks_histories);
 
                     $this->task_model->update($task);
                     redirect(base_url().'tasks/listTask');
