@@ -16,8 +16,11 @@
         public function customersPage() {
             // Datatables Variables
             $draw = intval($this->input->get("sEcho"));
-            $start = intval($this->input->get("iDisplayStart"));
+            $start = max(0, intval($this->input->get("iDisplayStart")));
             $length = intval($this->input->get("iDisplayLength"));
+            if ($length <= 0 || $length > 200) {
+                $length = 50;
+            }
             $timeBack = intval($this->input->get("customer_back"));
             $search = $this->input->get("sSearch");
 
@@ -29,9 +32,10 @@
                 $inactiveSince = $datetime->format('Y-m-d H:i:s');
             }
 
-            // Lọc, đếm và phân trang đều làm trong SQL; length = -1 là lựa chọn "All"
-            $customers = $this->customer_model->readListForPage($search, $inactiveSince, $start, $length);
+            // Lọc, đếm và phân trang đều làm trong SQL; khách hàng mới nhất lên đầu trang
+            $customers = $this->customer_model->readListForPage($search, $inactiveSince, $start, $length, true);
             $customersCount = $this->customer_model->countListForPage($search, $inactiveSince);
+            $totalAll = $this->customer_model->get_all_customers();
 
             // Lấy dữ liệu phiếu cho cả trang bằng 2 query thay vì 8 query mỗi khách
             $customerIDs = array();
@@ -50,12 +54,115 @@
 
             $output = array(
                 "draw" => $draw,
-                "recordsTotal" => $customersCount,
+                "recordsTotal" => $totalAll,
                 "recordsFiltered" => $customersCount,
+                "totalAll" => $totalAll,
                 "data" => $data
             );
 
             echo json_encode($output);
+            exit();
+        }
+
+        /**
+         * Xuất trực tiếp file Excel (.xlsx) toàn bộ khách hàng theo bộ lọc hiện tại (không cần load All lên trình duyệt)
+         */
+        public function exportExcel() {
+            if (!$this->ion_auth->in_group('admin_shop')) {
+                echo 'Bạn ko có quyền truy cập vào chức năng này';
+                exit();
+            }
+            $timeBack = intval($this->input->get('customer_back'));
+            $search = trim((string) $this->input->get('search'));
+
+            $inactiveSince = null;
+            if (!empty($timeBack) && $timeBack >= 1) {
+                $datetime = new DateTime(date('Y-m-d H:i:s', time()));
+                $datetime->sub(new DateInterval($timeBack == 1 ? 'P1Y' : 'P2Y'));
+                $inactiveSince = $datetime->format('Y-m-d H:i:s');
+            }
+
+            $customers = $this->customer_model->readListForPage($search, $inactiveSince, 0, 0, true);
+            $summaryMap = array();
+            $q = $this->db->query('SELECT customer_id, COUNT(*) AS total, SUM(phonePrice) AS price, MIN(created) AS firstCreated FROM tasks WHERE customer_id > 0 GROUP BY customer_id');
+            foreach ($q->result() as $s) {
+                $summaryMap[(int) $s->customer_id] = $s;
+            }
+
+            $rows = array();
+            $rows[] = array('Tên', 'Số Điện Thoại', 'Ngày sửa đầu tiên', 'Tổng máy sửa', 'Tổng chi phí', 'Cửa Hàng Sửa');
+            foreach ($customers as $r) {
+                $cid = (int) $r->id;
+                $sum = isset($summaryMap[$cid]) ? $summaryMap[$cid] : null;
+                $firstRaw = (!empty($r->created) && $r->created != '0000-00-00 00:00:00')
+                    ? $r->created
+                    : ($sum && !empty($sum->firstCreated) ? $sum->firstCreated : '');
+                $firstFormatted = ($firstRaw !== '' && $firstRaw !== '0000-00-00 00:00:00') ? date('d/m/Y', strtotime($firstRaw)) : '';
+                $rows[] = array(
+                    (string) $r->name,
+                    (string) $r->phone,
+                    $firstFormatted,
+                    $sum ? (int) $sum->total : 0,
+                    $sum ? (float) $sum->price : 0,
+                    $r->shop != 2 ? 'Vũng Tàu' : 'Long Sơn',
+                );
+            }
+
+            $suffix = $timeBack == 1 ? '_chua-quay-lai-1-nam' : ($timeBack == 2 ? '_chua-quay-lai-2-nam' : '');
+            $filename = 'danh-sach-khach-hang' . $suffix . '_' . date('Y-m-d');
+
+            if (class_exists('ZipArchive')) {
+                $tmpFile = tempnam(sys_get_temp_dir(), 'ymxlsx_');
+                $zip = new ZipArchive();
+                if ($zip->open($tmpFile, ZipArchive::OVERWRITE) === TRUE) {
+                    $esc = function ($s) {
+                        return htmlspecialchars(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string) $s), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+                    };
+                    $colsLetters = array('A', 'B', 'C', 'D', 'E', 'F');
+                    $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                        . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+                    foreach ($rows as $rIdx => $rowVals) {
+                        $rowNum = $rIdx + 1;
+                        $sheetXml .= '<row r="' . $rowNum . '">';
+                        foreach ($rowVals as $cIdx => $val) {
+                            $cellRef = $colsLetters[$cIdx] . $rowNum;
+                            // Dòng tiêu đề hoặc cột chuỗi (Tên, SĐT, Ngày, Cửa hàng) lưu inlineStr để không mất số 0 đầu SĐT
+                            if ($rIdx === 0 || ($cIdx !== 3 && $cIdx !== 4)) {
+                                $sheetXml .= '<c r="' . $cellRef . '" t="inlineStr"><is><t>' . $esc($val) . '</t></is></c>';
+                            } else {
+                                $sheetXml .= '<c r="' . $cellRef . '"><v>' . (0 + $val) . '</v></c>';
+                            }
+                        }
+                        $sheetXml .= '</row>';
+                    }
+                    $sheetXml .= '</sheetData></worksheet>';
+
+                    $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+                    $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+                    $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="KhachHang" sheetId="1" r:id="rId1"/></sheets></workbook>');
+                    $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+                    $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+                    $zip->close();
+
+                    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+                    header('Content-Disposition: attachment; filename="' . $filename . '.xlsx"');
+                    header('Content-Length: ' . filesize($tmpFile));
+                    readfile($tmpFile);
+                    @unlink($tmpFile);
+                    exit();
+                }
+            }
+
+            // Fallback CSV UTF-8 BOM nếu máy chủ thiếu ZipArchive
+            header('Content-Type: text/csv; charset=UTF-8');
+            header('Content-Disposition: attachment; filename="' . $filename . '.csv"');
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            foreach ($rows as $rowVals) {
+                $rowVals[1] = '="' . $rowVals[1] . '"';
+                fputcsv($out, $rowVals);
+            }
+            fclose($out);
             exit();
         }
 

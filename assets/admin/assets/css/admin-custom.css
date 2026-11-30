@@ -1074,6 +1074,59 @@ a.history-repair-again {
     width: auto;
     min-width: 220px;
 }
+.customers .customer-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 20px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    background: #f8f9fa;
+    border: 1px solid #dfe3e8;
+    border-radius: 3px;
+}
+.customers .ct-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.customers .ct-label {
+    margin: 0;
+    font-weight: bold;
+    color: #222;
+    white-space: nowrap;
+}
+.customers .customer-toolbar select.customer_back {
+    width: 170px;
+}
+.customers .customer-toolbar select#customerPageLength {
+    width: 72px;
+}
+.customers .ct-search-group input#customerSearchInput {
+    width: 280px;
+    max-width: 100%;
+}
+.customers .customer-count-badge {
+    font-weight: bold;
+    color: #111;
+    font-size: 13px;
+    margin-left: 4px;
+    white-space: nowrap;
+}
+.customers .customer-excel-btn {
+    background-color: #000080;
+    border-color: #000080;
+    color: #fff !important;
+    font-weight: bold;
+    padding: 4px 14px;
+    border-radius: 14px;
+}
+.customers .customer-excel-btn:hover {
+    background-color: #00005c;
+    border-color: #00005c;
+}
 .revenue-table > tbody > tr > td {
     padding-top: 12px;
     padding-bottom: 12px;

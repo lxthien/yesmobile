@@ -47,8 +47,7 @@
         }
 
         public function get_all_customers() {
-            $query = $this->get();
-            return $query->num_rows();
+            return (int) $this->db->count_all_results($this->primary_table);
         }
 
         public function delete_by_id($id) {
@@ -161,7 +160,7 @@
 
             if ($inactiveSince) {
                 $since = $this->db->escape($inactiveSince);
-                $this->db->where("NOT EXISTS (SELECT 1 FROM tasks t WHERE t.customer_id = customers.id AND t.created >= {$since})", NULL, FALSE);
+                $this->db->where("customers.id NOT IN (SELECT DISTINCT customer_id FROM tasks WHERE customer_id > 0 AND created >= {$since})", NULL, FALSE);
             }
         }
     }

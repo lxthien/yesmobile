@@ -83,15 +83,6 @@
         <script src="<?php echo base_url().'assets/admin'; ?>/assets/lib/jquery-validation/jquery.validate.js"></script>
         <script src="<?php echo base_url().'assets/admin'; ?>/assets/lib/chosen/chosen.jquery.min.js"></script>
 
-        <?php
-            $currentPageForAssets = strtolower($this->router->fetch_class() . '/' . $this->router->fetch_method());
-            if ($currentPageForAssets === 'customers/index' && $this->ion_auth->in_group('admin_shop')):
-        ?>
-        <script src="https://cdn.datatables.net/buttons/1.6.1/js/dataTables.buttons.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.3/jszip.min.js"></script>
-        <script src="https://cdn.datatables.net/buttons/1.6.1/js/buttons.html5.min.js"></script>
-        <?php endif; ?>
-
         <!-- Metis core scripts -->
         <script src="<?php echo base_url().'assets/admin'; ?>/assets/js/core.js"></script>
         <!-- Metis demo scripts -->
@@ -124,6 +115,18 @@
                     window.location.replace("<?php echo base_url()."tasks/listToday"; ?>" + "?time=" + time_report);
                 });
 
+                var updateCustomerExcelHref = function() {
+                    var $btn = $('#btnExportCustomerExcel');
+                    if (!$btn.length) return;
+                    var params = {};
+                    var backVal = $('.customer_back').val();
+                    var searchVal = $.trim($('#customerSearchInput').val() || '');
+                    if (backVal) params.customer_back = backVal;
+                    if (searchVal) params.search = searchVal;
+                    var qs = $.param(params);
+                    $btn.attr('href', "<?php echo base_url('customers/exportExcel'); ?>" + (qs ? '?' + qs : ''));
+                };
+
                 var table = $('#dataTableCustomer').DataTable({
                     "processing": true,
                     "serverSide": true,
@@ -139,24 +142,22 @@
                             "type": "GET",
                             "url": sSource,
                             "data": aoData,
-                            "success": fnCallback
+                            "success": function(json) {
+                                var filtered = parseInt(json.recordsFiltered, 10) || 0;
+                                var totalAll = parseInt(json.totalAll, 10) || 0;
+                                var pct = totalAll > 0 ? Math.round((filtered * 1000) / totalAll) / 10 : 0;
+                                var fmtCount = String(filtered).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                                $('#customerCountBadge').text(fmtCount + ' Khách hàng - ' + pct + '%');
+                                fnCallback(json);
+                            }
                         });
                     },
                     "bSort": false,
                     "bPaginate": true,
                     "sPaginationType": "full_numbers",
-                    "oLanguage": {
-                        "sSearch": "<span>Tìm kiếm:</span>",
-                        "sSearchPlaceholder": "Nhập tên, số điện thoại, tên máy hoặc IMEI..."
-                    },
+                    "dom": 'rtip',
                     draggable: false,
-                    <?php if ($this->ion_auth->in_group('admin_shop')) { ?>
-                    dom: 'Blfrtip',
-                    buttons: [
-                        'excelHtml5'
-                    ],
-                    <?php } ?>
-                    "lengthMenu": [[10, 20, 30, 40, 50, 100, 150, 200, -1], [10, 20, 30, 40, 50, 100, 150, 200, "All"]],
+                    "lengthMenu": [[20, 50, 100, 200], [20, 50, 100, 200]],
                     "order": [],
                     "columns": [
                         {
@@ -177,9 +178,31 @@
                     ]
                 });
 
-                $('.customer_back').change( function() {
+                $('.customer_back').change(function() {
+                    updateCustomerExcelHref();
                     table.draw();
-                } );
+                });
+
+                $('#customerPageLength').change(function() {
+                    table.page.len(parseInt($(this).val(), 10) || 50).draw();
+                });
+
+                var custSearchTimer = null;
+                $('#customerSearchInput').on('input keyup', function(e) {
+                    var val = $(this).val();
+                    updateCustomerExcelHref();
+                    clearTimeout(custSearchTimer);
+                    if (e.keyCode === 13) {
+                        table.search(val).draw();
+                        return;
+                    }
+                    custSearchTimer = setTimeout(function() {
+                        if (table.search() !== val) {
+                            table.search(val).draw();
+                        }
+                    }, 300);
+                });
+                updateCustomerExcelHref();
 
                 $('#dataTableCustomer tbody').on('click', 'td.details-control', function () {
                     var tr = $(this).closest('tr');
