@@ -1224,7 +1224,7 @@
                     var priceValue = $.trim(priceField.val() || '');
                     if (priceField.length && !/^-?[\d,]*$/.test(priceValue) && priceField.val() !== priceField.attr('data-original')) {
                         priceField.closest('.form-group').addClass('has-error');
-                        priceField.closest('.col-lg-10').append('<span class="required-error">Báo giá chỉ được nhập số</span>');
+                        priceField.closest('.tfi-field, .col-lg-10').first().append('<span class="required-error">Báo giá chỉ được nhập số</span>');
                         if (!firstError) firstError = priceField;
                     }
                     if (firstError) {

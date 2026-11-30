@@ -560,6 +560,7 @@ function taskFeatureOptions() {
     return array(
         'Không kiểm tra được chức năng.',
         'LL qua Zalo.',
+        'Không giữ máy của Khách.',
         'Khách đã đồng ý rủi ro mất hết dữ liệu.',
         'Khách đã đồng ý rủi ro mất nguồn.',
     );

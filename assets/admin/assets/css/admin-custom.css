@@ -1201,3 +1201,76 @@ a.history-repair-again {
         box-shadow: inset 0 0 0 9999px rgba(255, 214, 0, 0.9);
     }
 }
+
+/* Form nhập phiếu: đường kẻ ngang phân chia bố cục các nhóm chính (canh đều trên dưới 28px) */
+#taskForm .form-group:has(+ .task-section-space) {
+    margin-bottom: 0;
+}
+#taskForm .task-section-space {
+    display: block;
+    width: 100%;
+    height: 0;
+    border-top: 1px solid #d5dce2;
+    margin: 28px 0;
+    clear: both;
+}
+
+/* Form nhập phiếu: Báo giá ngang hàng Thời gian hẹn khách (giờ trước, ngày sau) */
+.task-price-schedule-row {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+}
+.task-price-schedule-row .tfi-price-wrap {
+    flex: 1 1 280px;
+    min-width: 0;
+}
+.task-price-schedule-row .task-price-hint {
+    display: block;
+    margin-top: 4px;
+    color: red;
+    font-size: 13px;
+    font-weight: bold;
+}
+.task-price-schedule-row .tfi-appointment-wrap {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+}
+.task-price-schedule-row .tfi-appointment-wrap .tfi-label {
+    margin: 0 4px 0 0;
+    font-weight: bold;
+    white-space: nowrap;
+}
+.task-price-schedule-row .task-time-picker,
+.task-price-schedule-row .task-date-picker {
+    width: 220px;
+}
+
+/* Form nhập phiếu: Thời gian bảo hành ngang hàng nút Lưu (#000080, chữ trắng in đậm) */
+.task-warranty-save-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.task-warranty-save-row .task-warranty-input {
+    width: 280px;
+    max-width: 100%;
+}
+#taskForm .btn-task-save,
+#taskForm .btn-task-save:focus {
+    background-color: #000080;
+    border-color: #000080;
+    color: #ffffff !important;
+    font-weight: bold;
+    padding: 6px 24px;
+}
+#taskForm .btn-task-save:hover,
+#taskForm .btn-task-save:active {
+    background-color: #00005c;
+    border-color: #00005c;
+    color: #ffffff !important;
+}

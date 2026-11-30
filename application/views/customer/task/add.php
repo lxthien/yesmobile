@@ -119,12 +119,6 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="form-group">
-                                        <label class="control-label col-lg-2">Thời gian bảo hành (Ngày)</label>
-                                        <div class="col-lg-10">
-                                            <input name="timeWarranty" id="saleTimeWarranty" class="form-control" type="text" placeholder="Thời gian bảo hành (Ngày)" value="<?php echo $task->timeWarranty ? $task->timeWarranty : ''; ?>"/>
-                                        </div>
-                                    </div>
                                 </div>
                                 <div class="task-repair-fields" style="<?php echo $isAccessorySale ? 'display:none;' : ''; ?>">
                                 <div class="form-group">
@@ -177,13 +171,16 @@
                                     <label for="pass1" class="control-label col-lg-2">Đặc điểm</label>
                                     <div class="col-lg-10">
                                         <input name="features" id="taskFeatures" class="form-control" type="text" placeholder="Không kiểm tra được chức năng, đã từng sửa ở cửa hàng khác, máy trầy, cấn móp, hư chức năng..." value="<?php echo htmlspecialchars((string) $task->features, ENT_QUOTES, 'UTF-8'); ?>"/>
-                                        <?php foreach (taskFeatureOptions() as $featureOption) { ?>
+                                        <?php foreach (taskFeatureOptions() as $featureOption) {
+                                            $escFeature = htmlspecialchars($featureOption, ENT_QUOTES, 'UTF-8');
+                                        ?>
                                         <label class="checkbox-inline feature-flag">
-                                            <input type="checkbox" name="featureFlags[]" value="<?php echo htmlspecialchars($featureOption, ENT_QUOTES, 'UTF-8'); ?>" <?php echo taskHasFeature($task->features, $featureOption) ? 'checked=""' : ''; ?>> <?php echo htmlspecialchars($featureOption, ENT_QUOTES, 'UTF-8'); ?>
+                                            <input type="checkbox" name="featureFlags[]" value="<?php echo $escFeature; ?>" <?php echo taskHasFeature($task->features, $featureOption) ? 'checked=""' : ''; ?>> <?php echo $escFeature; ?>
                                         </label>
                                         <?php } ?>
                                     </div>
                                 </div>
+                                <div class="task-section-space"></div>
                                 <div class="form-group">
                                     <label for="pass1" class="control-label col-lg-2">Tình trạng</label>
                                     <div class="col-lg-10">
@@ -197,24 +194,6 @@
                                             </div>
                                         </div>
                                         <span style="color: red; font-size: 13px; font-weight: bold;">(Máy treo logo, treo phần mềm... Tư vấn trước: "CÓ THỂ" không trả lại được tình trạng ban đầu.)</span>
-                                    </div>
-                                </div>
-                                <div class="form-group">
-                                    <label class="control-label col-lg-2"><span style="color: red;">Cập nhật</span></label>
-                                    <div class="col-lg-10">
-                                        <input name="updateNote" class="form-control" type="text" placeholder="Đã báo khách lỗi trên main, hư CPU..." value="<?php echo isset($task->updateNote) ? htmlspecialchars($task->updateNote, ENT_QUOTES, 'UTF-8') : ''; ?>"/>
-                                        <?php $selectedUpdateFlags = taskUpdateFlags($task); ?>
-                                        <?php foreach (taskUpdateFlagOptions() as $flagCode => $flagLabel) { ?>
-                                        <label class="checkbox-inline update-flag">
-                                            <input type="checkbox" name="updateFlags[]" value="<?php echo $flagCode; ?>" <?php echo in_array($flagCode, $selectedUpdateFlags) ? 'checked=""' : ''; ?>> <?php echo $flagLabel; ?>
-                                        </label>
-                                        <?php } ?>
-                                    </div>
-                                </div>
-                                <div class="form-group">
-                                    <label for="pass1" class="control-label col-lg-2"><span style="color: red;">Hướng xử lý (nội bộ)</span></label>
-                                    <div class="col-lg-10">
-                                        <textarea class="form-control" name="note"><?php echo $task->note; ?></textarea>
                                     </div>
                                 </div>
                                 <div class="form-group">
@@ -232,6 +211,47 @@
                                         <label class="checkbox-inline no-padding-left">
                                             <input class="uniform" type="checkbox" name="khachMuonMay" value="1" <?php echo $task->khachMuonMay == 1 ? 'checked=""' : ''; ?>><span style="color:red; font-weight: bold;">Khách mượn máy cửa hàng</span>
                                         </label>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="pass1" class="control-label col-lg-2">Báo giá</label>
+                                    <div class="col-lg-10">
+                                        <?php
+                                            // Chỉ nhập số (số âm: cửa hàng chi tiền mua máy/xác). data-original: chữ cũ của phiếu trước đây, giữ nguyên nếu không sửa
+                                            $phonePriceValue = preg_match('/^-?\d+$/', (string) $task->phonePrice) ? number_format($task->phonePrice) : $task->phonePrice;
+                                        ?>
+                                        <div class="task-price-schedule-row">
+                                            <div class="tfi-field tfi-price-wrap">
+                                                <input name="phonePrice" class="form-control price-input" type="text" inputmode="numeric" data-allow-negative="1" data-original="<?php echo htmlspecialchars((string) $phonePriceValue, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Báo giá" value="<?php echo $phonePriceValue; ?>"/>
+                                                <span class="task-price-hint">(Nếu máy kiểm tra, báo giá thì để trống ô này)</span>
+                                            </div>
+                                            <div class="tfi-appointment-wrap">
+                                                <label class="tfi-label" for="datetimepicker4">Thời gian hẹn khách</label>
+                                                <div class="input-group date task-time-picker" id="datetimepicker4">
+                                                    <input type="text" class="form-control" value="<?php echo $task->warrantyPeriodEnd != '' ? formatTimeInForm2($task->warrantyPeriodEnd) : date('g:i A', time()); ?>" name="warrantyPeriodTimeEnd">
+                                                    <span class="input-group-addon">
+                                                        <span class="glyphicon glyphicon-time"></span>
+                                                    </span>
+                                                </div>
+                                                <div class="input-group input-append date task-date-picker" id="dp3" data-date="<?php echo date('Y-m-d', time()) ?>" data-date-format="yyyy-mm-dd">
+                                                    <input class="form-control" type="text" value="<?php echo $task->warrantyPeriodEnd != '' ? formatTimeInForm($task->warrantyPeriodEnd) : date('Y-m-d', time()); ?>" name="warrantyPeriodEnd">
+                                                    <span class="input-group-addon add-on"><i class="fa fa-calendar"></i></span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="task-section-space"></div>
+                                <div class="form-group">
+                                    <label class="control-label col-lg-2"><span style="color: red;">Cập nhật</span></label>
+                                    <div class="col-lg-10">
+                                        <input name="updateNote" class="form-control" type="text" placeholder="Đã báo khách lỗi trên main, hư CPU..." value="<?php echo isset($task->updateNote) ? htmlspecialchars($task->updateNote, ENT_QUOTES, 'UTF-8') : ''; ?>"/>
+                                        <?php $selectedUpdateFlags = taskUpdateFlags($task); ?>
+                                        <?php foreach (taskUpdateFlagOptions() as $flagCode => $flagLabel) { ?>
+                                        <label class="checkbox-inline update-flag">
+                                            <input type="checkbox" name="updateFlags[]" value="<?php echo $flagCode; ?>" <?php echo in_array($flagCode, $selectedUpdateFlags) ? 'checked=""' : ''; ?>> <?php echo $flagLabel; ?>
+                                        </label>
+                                        <?php } ?>
                                     </div>
                                 </div>
                                 <?php
@@ -301,32 +321,12 @@
                                     </div>
                                 </div>
                                 <div class="form-group">
-                                    <label for="pass1" class="control-label col-lg-2">Báo giá</label>
+                                    <label for="pass1" class="control-label col-lg-2"><span style="color: red;">Hướng xử lý (nội bộ)</span></label>
                                     <div class="col-lg-10">
-                                        <?php // Số tiền hiện có dấu phẩy (1,400,000); khi lưu server bỏ dấu phẩy nên vẫn lưu dạng số ?>
-                                        <?php
-                                            // Chỉ nhập số (số âm: cửa hàng chi tiền mua máy/xác). data-original: chữ cũ của phiếu trước đây, giữ nguyên nếu không sửa
-                                            $phonePriceValue = preg_match('/^-?\d+$/', (string) $task->phonePrice) ? number_format($task->phonePrice) : $task->phonePrice;
-                                        ?>
-                                        <input name="phonePrice" class="form-control price-input" type="text" inputmode="numeric" data-allow-negative="1" data-original="<?php echo htmlspecialchars((string) $phonePriceValue, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Báo giá" value="<?php echo $phonePriceValue; ?>"/>
-                                        <span style="color: red; font-size: 13px; font-weight: bold;">(Nếu máy kiểm tra, báo giá thì để trống ô này)</span>
+                                        <textarea class="form-control" name="note"><?php echo $task->note; ?></textarea>
                                     </div>
                                 </div>
-                                <div class="form-group">
-                                    <label class="control-label col-lg-2" for="dp3">Thời gian hẹn khách</label>
-                                    <div class="col-lg-10">
-                                        <div style="float: left; margin-right: 5px;" class="col-lg-3 input-group input-append date" id="dp3" data-date="<?php echo date('Y-m-d', time()) ?>" data-date-format="yyyy-mm-dd">
-                                            <input class="form-control" type="text" value="<?php echo $task->warrantyPeriodEnd != '' ? formatTimeInForm($task->warrantyPeriodEnd) : date('Y-m-d', time()); ?>" name="warrantyPeriodEnd">
-                                            <span class="input-group-addon add-on"><i class="fa fa-calendar"></i></span>
-                                        </div>
-                                        <div class="col-lg-3 input-group date" id="datetimepicker4">
-                                            <input type="text" class="form-control" value="<?php echo $task->warrantyPeriodEnd != '' ? formatTimeInForm2($task->warrantyPeriodEnd) : date('g:i A', time()); ?>" name="warrantyPeriodTimeEnd">
-                                            <span class="input-group-addon">
-                                                <span class="glyphicon glyphicon-time"></span>
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
+                                <div class="task-section-space"></div>
                                 <div class="form-group">
                                     <label class="control-label col-lg-2">Tình trạng kỹ thuật</label>
                                     <div class="col-lg-10">
@@ -387,17 +387,14 @@
                                         </div>
                                     </div>
                                 </div>
+                                </div><!-- /.task-repair-fields -->
                                 <div class="form-group">
                                     <label for="pass1" class="control-label col-lg-2">Thời gian bảo hành (Ngày)</label>
                                     <div class="col-lg-10">
-                                        <input name="timeWarranty" class="form-control" type="text" placeholder="Thời gian bảo hành (Ngày)" value="<?php echo $task->timeWarranty ? $task->timeWarranty : ''; // 0 (chưa nhập) hiện ô trống, khi lưu vẫn là 0 ?>"/>
-                                    </div>
-                                </div>
-                                </div><!-- /.task-repair-fields -->
-                                <div class="form-group">
-                                    <div class="col-lg-2">&nbsp;</div>
-                                    <div class="col-lg-10">
-                                        <button type="submit" class="btn btn-default" data-dismiss="modal" name="save">Lưu</button>
+                                        <div class="task-warranty-save-row">
+                                            <input name="timeWarranty" class="form-control task-warranty-input" type="text" placeholder="Thời gian bảo hành (Ngày)" value="<?php echo $task->timeWarranty ? $task->timeWarranty : ''; // 0 (chưa nhập) hiện ô trống, khi lưu vẫn là 0 ?>"/>
+                                            <button type="submit" class="btn btn-task-save" name="save">Lưu</button>
+                                        </div>
                                     </div>
                                 </div>
                             </form>
