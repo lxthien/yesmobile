@@ -1274,3 +1274,15 @@ a.history-repair-again {
     border-color: #00005c;
     color: #ffffff !important;
 }
+
+/* Form nhập phiếu: dấu sao bắt buộc & căn hàng Bán máy */
+#taskForm .required-star {
+    color: red;
+    font-weight: bold;
+}
+#taskForm .task-phone-sale-inline {
+    align-items: flex-start;
+}
+#taskForm .task-phone-sale-inline .tfi-label {
+    line-height: 34px;
+}

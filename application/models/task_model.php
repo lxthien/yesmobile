@@ -112,7 +112,7 @@
 
             $this->db->select($cols);
             $this->db->from($this->primary_table);
-            $this->db->where_in('taskType', array(1, 4));
+            $this->db->where_in('taskType', array(1, 4, 5));
             $this->db->where('taskStatus', 1);
             $this->db->where('timeClosedTask >=', $dayStart2DaysAgo);
             if ($shop == 1) {
@@ -569,7 +569,7 @@
         public function getAllTask($timeFrom, $timeTo) {
             $this->db->select('*');
             $this->db->from($this->primary_table);
-            $this->db->where_in('taskType', array(1, 4));
+            $this->db->where_in('taskType', array(1, 4, 5));
             $this->db->where('taskStatus', 1);
             //$this->db->where('phonePrice >=', 0);
             //$this->db->where_in('shop', array(0, 1, 2));
@@ -584,7 +584,7 @@
         public function getAllTaskVT($timeFrom, $timeTo) {
             $this->db->select('COUNT(id) as taskVT, ' . self::revenueSql() . ' as totalPriceVT', FALSE);
             $this->db->from($this->primary_table);
-            $this->db->where_in('taskType', array(1, 4));
+            $this->db->where_in('taskType', array(1, 4, 5));
             $this->db->where('taskStatus', 1);
             //$this->db->where('phonePrice >=', 0);
             $this->db->where_in('shop', array(0, 1));
@@ -599,7 +599,7 @@
         public function getAllTaskLS($timeFrom, $timeTo) {
             $this->db->select('COUNT(id) as taskLS, ' . self::revenueSql() . ' as totalPriceLS', FALSE);
             $this->db->from($this->primary_table);
-            $this->db->where_in('taskType', array(1, 4));
+            $this->db->where_in('taskType', array(1, 4, 5));
             $this->db->where('taskStatus', 1);
             //$this->db->where('phonePrice >=', 0);
             $this->db->where('shop', 2);
@@ -791,7 +791,7 @@
          */
         private function _statsFilter($timeFrom, $timeTo, $shop) {
             $this->db->from($this->primary_table);
-            $this->db->where_in('taskType', array(1, 4));
+            $this->db->where_in('taskType', array(1, 4, 5));
             $this->db->where('taskStatus', 1);
             $this->db->where('timeClosedTask >=', $timeFrom);
             $this->db->where('timeClosedTask <', $timeTo);
@@ -849,7 +849,7 @@
             } else if ($shop == 2) {
                 $shopSql = ' AND shop = 2';
             }
-            $baseWhere = "taskType = 1 AND taskStatus = 1 AND timeClosedTask >= ? AND timeClosedTask < ?" . $shopSql;
+            $baseWhere = "taskType IN (1, 4, 5) AND taskStatus = 1 AND timeClosedTask >= ? AND timeClosedTask < ?" . $shopSql;
             $sql = "SELECT manufactory, COUNT(*) AS total, SUM(accPrice) AS accessory FROM ("
                 . " SELECT manufactory, accessoryPrice AS accPrice FROM {$this->primary_table}"
                 . " WHERE {$baseWhere} AND (useAccessories = 2 OR TRIM(IFNULL(manufactory, '')) <> '')"
@@ -1005,7 +1005,7 @@
                 return false;
             }
             $this->db->where('id', (int) $id);
-            $this->db->where('taskType', 1);
+            $this->db->where_in('taskType', array(1, 4, 5));
             $this->db->update($this->primary_table, array($column => (int) $value));
             return true;
         }

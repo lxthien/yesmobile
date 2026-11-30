@@ -1201,20 +1201,28 @@
                 $('#taskForm').submit(function (e) {
                     e.preventDefault();
 
-                    // Bắt buộc: Khách hàng, Tên thiết bị, Tình trạng (bỏ qua ô đang ẩn/disabled khi Bán phụ kiện)
+                    // Bắt buộc theo loại yêu cầu: Sửa phần cứng (1/2/3), Bán phụ kiện (4), Bán máy (5)
                     var form = $(this), firstError = null;
-                    var isAccessorySale = form.find('input[name="taskType"]:checked').val() == '4';
+                    var taskTypeVal = form.find('input[name="taskType"]:checked').val();
+                    var isAccessorySale = (taskTypeVal == '4');
+                    var isPhoneSale = (taskTypeVal == '5');
                     form.find('.required-error').remove();
                     form.find('.form-group.has-error').removeClass('has-error');
-                    [
+                    var rules = [
                         ['customer_id', 'Chưa chọn khách hàng'],
-                        ['phoneType', 'Chưa nhập tên thiết bị'],
-                        ['phoneStatus', 'Chưa nhập tình trạng máy']
-                    ].forEach(function (rule) {
+                        ['phoneType', isAccessorySale ? 'Chưa chọn phụ kiện' : 'Chưa nhập tên thiết bị']
+                    ];
+                    if (isPhoneSale) {
+                        rules.push(['phoneImei', 'Chưa nhập Imei/Serial']);
+                        rules.push(['phonePrice', 'Chưa nhập báo giá']);
+                    } else if (!isAccessorySale) {
+                        rules.push(['phoneStatus', 'Chưa nhập tình trạng máy']);
+                    }
+                    rules.forEach(function (rule) {
                         var field = form.find('[name="' + rule[0] + '"]:not(:disabled)').first();
                         if (!field.length) return;
                         var value = $.trim(field.val() || '');
-                        if (value !== '' && value !== '0') return;
+                        if (value !== '' && !(rule[0] === 'customer_id' && value === '0')) return;
                         field.closest('.form-group').addClass('has-error');
                         field.closest('.tfi-field, .col-lg-10').first().append('<span class="required-error">' + rule[1] + '</span>');
                         if (!firstError) firstError = field;
@@ -1222,7 +1230,7 @@
                     // Báo giá chỉ nhập số (phiếu cũ đã lưu chữ mà không sửa ô này thì cho qua, server cũng kiểm tra)
                     var priceField = form.find('input[name="phonePrice"]:not(:disabled)').first();
                     var priceValue = $.trim(priceField.val() || '');
-                    if (priceField.length && !/^-?[\d,]*$/.test(priceValue) && priceField.val() !== priceField.attr('data-original')) {
+                    if (priceField.length && priceValue !== '' && !/^-?[\d,]*$/.test(priceValue) && priceField.val() !== priceField.attr('data-original')) {
                         priceField.closest('.form-group').addClass('has-error');
                         priceField.closest('.tfi-field, .col-lg-10').first().append('<span class="required-error">Báo giá chỉ được nhập số</span>');
                         if (!firstError) firstError = priceField;
@@ -1241,18 +1249,18 @@
                     var technicalFinish = form.find('input[name="technicalFinish"]:not(:disabled):checked').val();
                     var isNoRepair = ['2', '3', '4', '5'].indexOf(technicalFinish) >= 0;
                     // Không thu tiền: 4 tình trạng trên + "Sửa hỗ trợ, không tính phí" (6) + "Bảo hành, không mất phí" (7)
-                    var isNoCharge = !isAccessorySale && (isNoRepair || technicalFinish == '6' || technicalFinish == '7');
+                    var isNoCharge = !isAccessorySale && !isPhoneSale && (isNoRepair || technicalFinish == '6' || technicalFinish == '7');
                     var isDelivered = form.find('input[name="taskStatus"]:not(:disabled)').filter(function () {
                         return this.type === 'hidden' || this.checked;
                     }).val() == 1;
 
-                    // Đã giao máy / Bán phụ kiện (trừ máy không thu tiền): bắt buộc chọn 1 hình thức thanh toán
+                    // Đã giao máy / Bán phụ kiện / Bán máy (trừ máy không thu tiền): bắt buộc chọn 1 hình thức thanh toán
                     if (isDelivered && !isNoCharge && form.find('input[name="paymentMethod"]:not(:disabled):checked').length == 0) {
                         alert('Vui lòng chọn hình thức thanh toán: Chuyển khoản hoặc Tiền mặt.');
                         return;
                     }
 
-                    if (isDelivered && !isAccessorySale) {
+                    if (isDelivered && !isAccessorySale && !isPhoneSale) {
                         // Máy không sửa hoặc "Sửa hỗ trợ, không tính phí" / "Bảo hành, không mất phí": không yêu cầu nhập ngày bảo hành
                         if (isNoCharge || form.find('input[name="timeWarranty"]:not(:disabled)').val() != 0) {
                             e.currentTarget.submit();
@@ -1265,7 +1273,7 @@
                 });
 
                 // Nhập lại ô đang báo thiếu thì bỏ báo lỗi của ô đó
-                $('#taskForm').on('input change', '[name="customer_id"], [name="phoneType"], [name="phoneStatus"]', function () {
+                $('#taskForm').on('input change', '[name="customer_id"], [name="phoneType"], [name="phoneStatus"], [name="phoneImei"], [name="phonePrice"]', function () {
                     if ($.trim($(this).val() || '') === '') return;
                     var holder = $(this).closest('.tfi-field, .col-lg-10').first();
                     holder.find('.required-error').remove();

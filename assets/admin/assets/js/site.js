@@ -172,17 +172,21 @@ $(document).ready(function() {
         });
     }
 
-    // Form phiếu: chuyển chế độ Sửa phần cứng / Bán phụ kiện & lọc linh kiện trong kho
+    // Form phiếu: chuyển chế độ Sửa phần cứng / Bán phụ kiện / Bán máy & lọc linh kiện trong kho
     if ($taskForm.length) {
         var $repairBox = $taskForm.find('.task-repair-fields');
         var $saleBox = $taskForm.find('.task-accessory-sale-fields');
+        var $phoneSaleBox = $taskForm.find('.task-phone-sale-fields');
         var $invCat = $('#invCategorySelect');
         var $invItem = $('#invItemSelect');
+        var $phoneSaleInvCat = $('#phoneSaleInvCatSelect');
+        var $phoneSaleInvItem = $('#phoneSaleInvItemSelect');
         var $saleInvItem = $('#saleInvItemSelect');
         var $salePhoneType = $('#salePhoneType');
         var $salePhonePrice = $('#salePhonePrice');
 
         var formatInvChosen = function($sel) {
+            if (!$sel || !$sel.length) return;
             var $chzn = $sel.next('.chosen-container');
             if (!$chzn.length) return;
             var opts = $sel.find('option');
@@ -207,7 +211,7 @@ $(document).ready(function() {
         };
 
         var bindInvChosenFormatting = function($sel) {
-            if (!$sel.length) return;
+            if (!$sel || !$sel.length) return;
             $sel.on('chosen:showing_dropdown change', function() {
                 formatInvChosen($sel);
             });
@@ -217,49 +221,64 @@ $(document).ready(function() {
             setTimeout(function() { formatInvChosen($sel); }, 0);
         };
 
-        var syncTaskMode = function() {
-            var typeVal = $taskForm.find('input[name="taskType"]:checked').val();
-            var isSale = (typeVal === '4');
-            if ($repairBox.length && $saleBox.length) {
-                $repairBox.toggle(!isSale).find(':input').prop('disabled', isSale);
-                $saleBox.toggle(isSale).find(':input').prop('disabled', !isSale);
-                if ($invItem.length) $invItem.trigger('chosen:updated');
-                if ($saleInvItem.length) $saleInvItem.trigger('chosen:updated');
-                setTimeout(function() {
-                    formatInvChosen($invItem);
-                    formatInvChosen($saleInvItem);
-                }, 0);
-            }
-        };
-        $taskForm.on('change', 'input[name="taskType"]', syncTaskMode);
-        syncTaskMode();
-
-        if ($invCat.length && $invItem.length) {
-            var $invAllOptions = $invItem.find('option').clone();
-            var filterInvItems = function() {
-                var catId = $invCat.val() || '0';
-                var selectedVal = $invItem.val() || '0';
-                $invItem.empty();
-                $invAllOptions.each(function() {
+        var setupInvWarehouseFilter = function($catSel, $itemSel) {
+            if (!$catSel.length || !$itemSel.length) return;
+            var $allOptions = $itemSel.find('option').clone();
+            var filterItems = function() {
+                var catId = $catSel.val() || '0';
+                var selectedVal = $itemSel.val() || '0';
+                $itemSel.empty();
+                $allOptions.each(function() {
                     var $opt = $(this).clone();
                     if ($opt.val() === '0' || catId === '0' || $opt.attr('data-cat') === catId) {
                         var outOfStock = ($opt.val() !== '0' && parseInt($opt.attr('data-qty') || '0', 10) <= 0 && $opt.attr('data-current') !== '1');
                         $opt.prop('disabled', outOfStock);
-                        $invItem.append($opt);
+                        $itemSel.append($opt);
                     }
                 });
-                if (selectedVal !== '0' && $invItem.find('option[value="' + selectedVal + '"]:not(:disabled)').length) {
-                    $invItem.val(selectedVal);
+                if (selectedVal !== '0' && $itemSel.find('option[value="' + selectedVal + '"]:not(:disabled)').length) {
+                    $itemSel.val(selectedVal);
                 } else {
-                    $invItem.val('0');
+                    $itemSel.val('0');
                 }
-                $invItem.trigger('chosen:updated');
-                formatInvChosen($invItem);
+                $itemSel.trigger('chosen:updated');
+                formatInvChosen($itemSel);
             };
-            $invCat.on('change', filterInvItems);
-            bindInvChosenFormatting($invItem);
-            setTimeout(filterInvItems, 0);
-        }
+            $catSel.on('change', filterItems);
+            bindInvChosenFormatting($itemSel);
+            setTimeout(filterItems, 0);
+        };
+
+        var syncTaskMode = function() {
+            var typeVal = $taskForm.find('input[name="taskType"]:checked').val();
+            var isAccessorySale = (typeVal === '4');
+            var isPhoneSale = (typeVal === '5');
+            var isRepair = (!isAccessorySale && !isPhoneSale);
+            $taskForm.find('.required-error').remove();
+            $taskForm.find('.form-group.has-error').removeClass('has-error');
+            if ($repairBox.length) {
+                $repairBox.toggle(isRepair).find(':input').prop('disabled', !isRepair);
+            }
+            if ($saleBox.length) {
+                $saleBox.toggle(isAccessorySale).find(':input').prop('disabled', !isAccessorySale);
+            }
+            if ($phoneSaleBox.length) {
+                $phoneSaleBox.toggle(isPhoneSale).find(':input').prop('disabled', !isPhoneSale);
+            }
+            if ($invItem.length) $invItem.trigger('chosen:updated');
+            if ($saleInvItem.length) $saleInvItem.trigger('chosen:updated');
+            if ($phoneSaleInvItem.length) $phoneSaleInvItem.trigger('chosen:updated');
+            setTimeout(function() {
+                formatInvChosen($invItem);
+                formatInvChosen($saleInvItem);
+                formatInvChosen($phoneSaleInvItem);
+            }, 0);
+        };
+        $taskForm.on('change', 'input[name="taskType"]', syncTaskMode);
+        syncTaskMode();
+
+        setupInvWarehouseFilter($invCat, $invItem);
+        setupInvWarehouseFilter($phoneSaleInvCat, $phoneSaleInvItem);
 
         if ($saleInvItem.length) {
             bindInvChosenFormatting($saleInvItem);

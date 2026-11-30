@@ -247,6 +247,17 @@
                         $task['taskStatus'] = 1;
                         $task['technicalFinish'] = 1;
                     }
+                } elseif ((int) $task['taskType'] === 5) {
+                    if (trim((string) $task['phoneStatus']) === '') {
+                        $task['phoneStatus'] = 'Khách mua máy';
+                    }
+                    if (trim($id) === '') {
+                        $task['taskStatus'] = 1;
+                        $task['technicalFinish'] = 1;
+                    }
+                }
+                if (trim((string) $task['manufactory']) !== '' && (int) $task['useAccessories'] === 0) {
+                    $task['useAccessories'] = 2;
                 }
                 $task['features'] = taskMergeFeatures($this->input->post('features'), $this->input->post('featureFlags'));
                 $task['phieu'] = (int) $this->input->post('phieu');
@@ -284,6 +295,14 @@
                 }
                 if (trim((string) $task['phoneStatus']) === '') {
                     $errors[] = 'Chưa nhập <b>Tình trạng</b> máy.';
+                }
+                if ((int) $task['taskType'] === 5) {
+                    if (trim((string) $task['phoneImei']) === '') {
+                        $errors[] = 'Chưa nhập <b>Imei/Serial</b>.';
+                    }
+                    if (trim((string) $task['phonePrice']) === '') {
+                        $errors[] = 'Chưa nhập <b>Báo giá</b>.';
+                    }
                 }
                 // Báo giá: chỉ nhập số (cho phép số âm: cửa hàng chi tiền mua máy/xác) hoặc để trống.
                 // Phiếu cũ đã lưu chữ (VD "Bảo hành không tính phí") mà không sửa ô này thì vẫn lưu được.
@@ -395,7 +414,7 @@
                     if ($currentTask->note != $task['note']) {
                         $tracks['note'] = array('from'=>$currentTask->note, 'to'=>$task['note']);
                     }
-                    foreach (array('manufactory', 'manufactory2', 'updateNote', 'updateFlags', 'paymentMethod', 'accessoryPrice', 'accessoryPrice2') as $newField) {
+                    foreach (array('manufactory', 'manufactory2', 'features', 'updateNote', 'updateFlags', 'paymentMethod', 'accessoryPrice', 'accessoryPrice2') as $newField) {
                         $oldValue = isset($currentTask->$newField) ? (string) $currentTask->$newField : '';
                         if ($oldValue != $task[$newField]) {
                             $tracks[$newField] = array('from'=>$oldValue, 'to'=>$task[$newField]);

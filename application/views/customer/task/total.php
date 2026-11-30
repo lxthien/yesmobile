@@ -149,7 +149,7 @@
                                                     <span class="revenue-lksn-order">Đặt linh kiện</span>
                                                 <?php endif; ?>
                                                 <?php
-                                                    $currentManufactory = $row->useAccessories == 2 ? trim((string) $row->manufactory) : '';
+                                                    $currentManufactory = ($row->useAccessories == 2 || trim((string) $row->manufactory) !== '') ? trim((string) $row->manufactory) : '';
                                                     $renderRevSupplierSelect('manufactory', $currentManufactory, $row->id, '-- Chọn NCC 1 --');
                                                     $renderRevSupplierSelect('manufactory2', $manufactory2, $row->id, '-- Chọn NCC 2 --', 'revenue-supplier-select2');
                                                 ?>
