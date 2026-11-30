@@ -44,32 +44,50 @@
             $this->ensureSecondSupplierColumns();
         }
 
-        /** Tự bổ sung cột manufactory2, accessoryPrice2 & inventory* nếu DB chưa chạy file SQL */
+        /** Tự bổ sung cột manufactory2, accessoryPrice2, inventory* & nâng cấp charset các cột latin1 nếu DB chưa chạy file SQL */
         private function ensureSecondSupplierColumns() {
             static $checked = false;
             if ($checked) {
                 return;
             }
             $checked = true;
+            $runSafeAlter = function ($sql) {
+                $modeRow = $this->db->query("SELECT @@SESSION.sql_mode AS m")->row();
+                $oldMode = $modeRow ? (string) $modeRow->m : '';
+                $this->db->query("SET SESSION sql_mode = 'NO_ENGINE_SUBSTITUTION'");
+                $this->db->query($sql);
+                $this->db->query("SET SESSION sql_mode = " . $this->db->escape($oldMode));
+            };
             if (!$this->db->field_exists('manufactory2', $this->primary_table)) {
-                $this->db->query("ALTER TABLE `{$this->primary_table}` ADD COLUMN `manufactory2` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' AFTER `manufactory`");
-            } else {
-                $col = $this->db->query("SHOW FULL COLUMNS FROM `{$this->primary_table}` WHERE Field = 'manufactory2'")->row();
-                if ($col && isset($col->Collation) && strpos((string) $col->Collation, 'latin1') === 0) {
-                    $this->db->query("ALTER TABLE `{$this->primary_table}` MODIFY COLUMN `manufactory2` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT ''");
+                $runSafeAlter("ALTER TABLE `{$this->primary_table}` ADD COLUMN `manufactory2` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' AFTER `manufactory`");
+            }
+            $cols = $this->db->query("SHOW FULL COLUMNS FROM `{$this->primary_table}` WHERE Field IN ('manufactory2', 'phoneImei', 'phonePass', 'features')")->result();
+            $alterParts = array();
+            foreach ($cols as $col) {
+                $collation = isset($col->Collation) ? (string) $col->Collation : '';
+                $type = isset($col->Type) ? strtolower((string) $col->Type) : '';
+                if ($col->Field === 'manufactory2' && strpos($collation, 'latin1') === 0) {
+                    $alterParts[] = "MODIFY COLUMN `manufactory2` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT ''";
+                } elseif (($col->Field === 'phoneImei' || $col->Field === 'phonePass') && strpos($collation, 'latin1') === 0) {
+                    $alterParts[] = "MODIFY COLUMN `{$col->Field}` VARCHAR(225) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT ''";
+                } elseif ($col->Field === 'features' && (strpos($collation, 'latin1') === 0 || strpos($type, 'varchar') === 0)) {
+                    $alterParts[] = "MODIFY COLUMN `features` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL";
                 }
             }
+            if ($alterParts) {
+                $runSafeAlter("ALTER TABLE `{$this->primary_table}` " . implode(', ', $alterParts));
+            }
             if (!$this->db->field_exists('accessoryPrice2', $this->primary_table)) {
-                $this->db->query("ALTER TABLE `{$this->primary_table}` ADD COLUMN `accessoryPrice2` INT(11) NOT NULL DEFAULT 0 AFTER `accessoryPrice`");
+                $runSafeAlter("ALTER TABLE `{$this->primary_table}` ADD COLUMN `accessoryPrice2` INT(11) NOT NULL DEFAULT 0 AFTER `accessoryPrice`");
             }
             if (!$this->db->field_exists('inventoryId', $this->primary_table)) {
-                $this->db->query("ALTER TABLE `{$this->primary_table}` ADD COLUMN `inventoryId` INT(11) NOT NULL DEFAULT 0 AFTER `accessoryPrice2`");
+                $runSafeAlter("ALTER TABLE `{$this->primary_table}` ADD COLUMN `inventoryId` INT(11) NOT NULL DEFAULT 0 AFTER `accessoryPrice2`");
             }
             if (!$this->db->field_exists('inventoryPrice', $this->primary_table)) {
-                $this->db->query("ALTER TABLE `{$this->primary_table}` ADD COLUMN `inventoryPrice` INT(11) NOT NULL DEFAULT 0 AFTER `inventoryId`");
+                $runSafeAlter("ALTER TABLE `{$this->primary_table}` ADD COLUMN `inventoryPrice` INT(11) NOT NULL DEFAULT 0 AFTER `inventoryId`");
             }
             if (!$this->db->field_exists('inventoryQty', $this->primary_table)) {
-                $this->db->query("ALTER TABLE `{$this->primary_table}` ADD COLUMN `inventoryQty` INT(11) NOT NULL DEFAULT 0 AFTER `inventoryPrice`");
+                $runSafeAlter("ALTER TABLE `{$this->primary_table}` ADD COLUMN `inventoryQty` INT(11) NOT NULL DEFAULT 0 AFTER `inventoryPrice`");
             }
         }
 
@@ -77,6 +95,49 @@
             $options = array($this->primary_key => $id);
             $query = $this->get($options);
             return $query;
+        }
+
+        /** Mốc thời gian 6 tháng trước (UTC, khớp cột tasks.created) để tách máy tồn trên 6 tháng */
+        private static function staleCutoffUtc() {
+            $dt = new DateTime('now', new DateTimeZone('Asia/Ho_Chi_Minh'));
+            $dt->sub(new DateInterval('P6M'));
+            $dt->setTimezone(new DateTimeZone('UTC'));
+            return $dt->format('Y-m-d H:i:s');
+        }
+
+        /**
+         * Danh sách máy tồn trên 6 tháng: đã báo khách đến lấy (notificationCustomer = 1),
+         * chưa giao máy (taskStatus = 0), thời gian nhận máy (created) trên 6 tháng.
+         */
+        public function readListStaleBuckets($shop = 0) {
+            $cols = 'id, code, customer_id, phoneType, phoneTypeCategory, phoneStatus, phonePass, phoneImei, phoneSim, phonePrice, notePrivate, note, features, phieu, khachMuonMay, updateNote, updateFlags, paymentMethod, useAccessories, manufactory, manufactory2, inventoryId, inventoryPrice, technicalFinish, notificationCustomer, timeNotificationCustomer, quickStatus, isCustomerVip, taskStatus, warrantyPeriod, warrantyPeriodEnd, timeClosedTask, timeWarranty, createdBy, shop, created';
+            $cutoffUtc = self::staleCutoffUtc();
+
+            $this->db->select($cols);
+            $this->db->from($this->primary_table);
+            $this->db->where('taskType', 1);
+            $this->db->where('taskStatus', 0);
+            $this->db->where('notificationCustomer', 1);
+            $this->db->where('created <', $cutoffUtc);
+            if ($shop == 1) {
+                $this->db->where_in('shop', array(0, 1));
+            } else if ($shop == 2) {
+                $this->db->where('shop', 2);
+            } else {
+                $this->db->where_in('shop', array(0, 1, 2));
+            }
+            $this->db->order_by('timeNotificationCustomer', 'asc');
+            $rows = $this->db->get()->result();
+
+            if ($shop != 0) {
+                return array('tasksStale' => $rows);
+            }
+            $res = array('tasksStaleVT' => array(), 'tasksStaleLS' => array());
+            foreach ($rows as $row) {
+                $sfx = ((int) $row->shop === 2) ? 'LS' : 'VT';
+                $res['tasksStale' . $sfx][] = $row;
+            }
+            return $res;
         }
 
         /**
@@ -131,6 +192,8 @@
                 });
             };
 
+            $cutoffUtc = self::staleCutoffUtc();
+
             if ($shop != 0) {
                 $res = array(
                     'tasks' => array(),
@@ -143,7 +206,9 @@
                 );
                 foreach ($openRows as $row) {
                     if ((int) $row->notificationCustomer === 1) {
-                        $res['tasksNotifiedCustomer'][] = $row;
+                        if ($row->created >= $cutoffUtc) {
+                            $res['tasksNotifiedCustomer'][] = $row;
+                        }
                     } elseif ((int) $row->technicalFinish === 1) {
                         $res['tasksFinish'][] = $row;
                     } elseif (in_array((int) $row->technicalFinish, self::$doingTechnicalStatuses, true) && $row->phoneTypeCategory !== null && $row->phoneTypeCategory !== '') {
@@ -181,7 +246,9 @@
             foreach ($openRows as $row) {
                 $sfx = ((int) $row->shop === 2) ? 'LS' : 'VT';
                 if ((int) $row->notificationCustomer === 1) {
-                    $res['tasksNotifiedCustomer' . $sfx][] = $row;
+                    if ($row->created >= $cutoffUtc) {
+                        $res['tasksNotifiedCustomer' . $sfx][] = $row;
+                    }
                 } elseif ((int) $row->technicalFinish === 1) {
                     $res['tasksFinish' . $sfx][] = $row;
                 } elseif (in_array((int) $row->technicalFinish, self::$doingTechnicalStatuses, true) && $row->phoneTypeCategory !== null && $row->phoneTypeCategory !== '') {

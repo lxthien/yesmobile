@@ -98,6 +98,19 @@ table[id^="dataTable"] > tbody > tr > td.details-control {
     margin-top: 0 !important;
 }
 
+/* Trang danh sách phiếu & Máy tồn trên 6 tháng: header box nền xanh giống listTask */
+.list-task-page .box > header {
+    background-image: none;
+    box-shadow: none;
+    border-bottom: none;
+    background: #263e81;
+    color: #ffffff;
+}
+.list-task-page #dataTableTask3,
+.list-task-page #dataTableTask3_LS {
+    width: 100% !important;
+}
+
 /* Trang danh sách phiếu: tiêu đề cột lớn hơn cho dễ đọc */
 .list-task-page table[id^="dataTable"] > thead > tr > th {
     font-size: 14px;

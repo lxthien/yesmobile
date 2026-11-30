@@ -5,6 +5,7 @@
     $menuGroups = array(
         array(
             'tasks/listtask' => array('tasks/listTask', 'Máy đang sửa chữa'),
+            'tasks/liststale' => array('tasks/listStale', 'Máy tồn trên 6 tháng'),
             'tasks/add' => array('tasks/add', 'Thêm mới'),
         ),
         array(

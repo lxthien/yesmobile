@@ -39,6 +39,23 @@
             $this->load->view('customer', $data);
         }
 
+        public function listStale() {
+            date_default_timezone_set("Asia/Ho_Chi_Minh");
+
+            $shop = 0;
+            if ($this->ion_auth->in_group('members_shopA')) {
+                $shop = 1;
+            } else if ($this->ion_auth->in_group('members_shopB')) {
+                $shop = 2;
+            }
+
+            $data = $this->task_model->readListStaleBuckets($shop);
+            $data['isAdminView'] = ($shop == 0);
+            $data['view'] = 'customer/task/stale';
+            $this->_prefetchCustomerRequest($data);
+            $this->load->view('customer', $data);
+        }
+
         /**
          * View gọi customerRequest() (số máy đã sửa), tên/SĐT khách và tên nhân viên cho từng dòng phiếu.
          * Đếm/nạp trước cho tất cả khách, nhân viên trên trang bằng 1 query mỗi bảng để tránh N+1.
