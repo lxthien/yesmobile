@@ -298,6 +298,9 @@
                 $task['repairCategoryId'] = $this->task_category_model->validId('repair', $this->input->post('repairCategoryId'));
                 if (!$task['repairCategoryId']) {
                     $task['repairCategoryId'] = $this->task_category_model->guessRepair($task['phoneStatus'], $task['note']);
+                    if (!$task['repairCategoryId'] && (int) $task['taskType'] === 4) {
+                        $task['repairCategoryId'] = $this->task_category_model->guess('repair', $task['phoneType'], false);
+                    }
                 }
 
                 // Form đã kiểm tra bằng JS; đây là chốt chặn cuối nếu JS không chạy.

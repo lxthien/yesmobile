@@ -953,18 +953,18 @@
             return $this->db->get()->result();
         }
 
-        /** Phiếu sửa chữa còn thiếu thương hiệu hoặc hạng mục (để tự phân loại) */
+        /** Phiếu sửa chữa / bán máy / bán phụ kiện còn thiếu thương hiệu hoặc hạng mục (để tự phân loại) */
         public function readUnclassified() {
             $this->db->select('id, phoneType, phoneTypeCategory, phoneStatus, note, brandId, repairCategoryId');
             $this->db->from($this->primary_table);
-            $this->db->where('taskType', 1);
+            $this->db->where_in('taskType', array(1, 4, 5));
             $this->db->where('(brandId = 0 OR repairCategoryId = 0)', NULL, FALSE);
             return $this->db->get()->result();
         }
 
         public function countUnclassified() {
             $this->db->from($this->primary_table);
-            $this->db->where('taskType', 1);
+            $this->db->where_in('taskType', array(1, 4, 5));
             $this->db->where('(brandId = 0 OR repairCategoryId = 0)', NULL, FALSE);
             return $this->db->count_all_results();
         }
@@ -976,7 +976,7 @@
         public function readUnclassifiedList($missing = '') {
             $this->db->select('id, code, customer_id, phoneType, phoneStatus, note, phonePrice, technicalFinish, taskStatus, timeClosedTask, created, shop, brandId, repairCategoryId');
             $this->db->from($this->primary_table);
-            $this->db->where('taskType', 1);
+            $this->db->where_in('taskType', array(1, 4, 5));
             if ($missing == 'brand') {
                 $this->db->where('brandId', 0);
             } else if ($missing == 'repair') {

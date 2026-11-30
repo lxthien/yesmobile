@@ -68,7 +68,8 @@
                             <div class="stats-summary">
                                 <div class="stats-card"><span>Máy đã giao</span><b><?php echo $money($summary['total']); ?></b></div>
                                 <div class="stats-card"><span>Doanh thu</span><b><?php echo $money($summary['revenue']); ?></b></div>
-                                <div class="stats-card stats-card-profit"><span>Lợi nhuận <small>(doanh thu − linh kiện <?php echo $money($summary['accessory']); ?>)</small></span><b><?php echo $money($profit($summary)); ?></b></div>
+                                <?php $totalProfitSummary = $profit($summary); ?>
+                                <div class="stats-card stats-card-profit"><span>Lợi nhuận <small>(doanh thu − linh kiện <?php echo $money($summary['accessory']); ?>)</small></span><b><?php echo $money($totalProfitSummary); ?><?php if ($summary['revenue'] > 0): ?> - <?php echo $percent($totalProfitSummary, $summary['revenue']); ?><?php endif; ?></b></div>
                                 <div class="stats-card stats-card-transfer"><span>Chuyển khoản</span><b><?php echo $money($summary['transferRevenue']); ?></b></div>
                                 <div class="stats-card stats-card-cash"><span>Tiền mặt</span><b><?php echo $money($summary['cashRevenue']); ?></b></div>
                                 <div class="stats-card"><span>Không sửa / Khách đổi ý</span><b><?php echo $money($summary['noRepair']); ?></b></div>
