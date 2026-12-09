@@ -66,6 +66,7 @@
                             </form>
 
                             <div class="stats-summary">
+                                <div class="stats-card"><span>Khách hàng mới</span><b><?php echo $money(isset($newCustomersCount) ? $newCustomersCount : 0); ?></b></div>
                                 <div class="stats-card"><span>Máy đã giao</span><b><?php echo $money($summary['total']); ?></b></div>
                                 <div class="stats-card"><span>Doanh thu</span><b><?php echo $money($summary['revenue']); ?></b></div>
                                 <?php $totalProfitSummary = $profit($summary); ?>
@@ -119,16 +120,24 @@
                                 </div>
                             </div>
                             <?php
-                                $renderDetailTable = function ($tasks, $showCode) use ($h, $money, $select, $brands, $repairs) {
+                                $noRepairStatusesMap = taskNoRepairStatuses();
+                                $renderDetailTable = function ($tasks, $showCode) use ($h, $money, $select, $brands, $repairs, $noRepairStatusesMap) {
                                     $rowAccPrice = function ($t) {
                                         if (isset($t->supplierAccessoryPrice)) {
                                             return (float) $t->supplierAccessoryPrice;
                                         }
-                                        return (float) $t->accessoryPrice + (float) (isset($t->accessoryPrice2) ? $t->accessoryPrice2 : 0);
+                                        return (float) $t->accessoryPrice
+                                            + (float) (isset($t->accessoryPrice2) ? $t->accessoryPrice2 : 0)
+                                            + (float) (isset($t->inventoryPrice) ? $t->inventoryPrice : 0);
+                                    };
+                                    $isNoRepairTask = function ($t) use ($noRepairStatusesMap) {
+                                        return isset($noRepairStatusesMap[(int) $t->technicalFinish]);
                                     };
                                     $sumAccessory = 0;
                                     foreach ($tasks as $t) {
-                                        $sumAccessory += $rowAccPrice($t);
+                                        if (!$isNoRepairTask($t)) {
+                                            $sumAccessory += $rowAccPrice($t);
+                                        }
                                     }
                             ?>
                             <table class="table table-bordered table-condensed table-striped table-hover table-data stats-detail-table">
@@ -156,7 +165,14 @@
                                         <td><?php echo $select('brandId', $brands, $row->brandId, $row->id); ?></td>
                                         <td><?php echo $select('repairCategoryId', $repairs, $row->repairCategoryId, $row->id); ?></td>
                                         <td class="num"><?php echo taskNoRepairLabel($row->technicalFinish) != '' ? '<span style="color:red;">' . taskNoRepairLabel($row->technicalFinish) . '</span>' : (is_numeric($row->phonePrice) ? number_format($row->phonePrice) : $h($row->phonePrice)); ?></td>
-                                        <td class="num"><b><?php echo $money($rowAccPrice($row)); ?></b></td>
+                                        <?php $accVal = $rowAccPrice($row); $excludedAcc = $isNoRepairTask($row); ?>
+                                        <td class="num<?php echo ($excludedAcc && $accVal > 0) ? ' stats-acc-excluded' : ''; ?>">
+                                            <?php if ($excludedAcc && $accVal > 0): ?>
+                                                <del><?php echo $money($accVal); ?></del>
+                                            <?php else: ?>
+                                                <b><?php echo $money($accVal); ?></b>
+                                            <?php endif; ?>
+                                        </td>
                                         <td><?php echo $row->shop == 2 ? 'Long Sơn' : 'Vũng Tàu'; ?></td>
                                         <td><a href="<?php echo base_url('tasks/edit/' . $row->id); ?>" target="_blank">Sửa phiếu</a> <span class="uc-status"></span></td>
                                     </tr>

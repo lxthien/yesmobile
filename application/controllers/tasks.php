@@ -838,6 +838,7 @@
             $data['prevMonth'] = $prev->format('Y-m');
             $data['nextMonth'] = $to->format('Y-m');
             $data['shop'] = $shop;
+            $data['newCustomersCount'] = $this->customer_model->countNewCustomers($from->format('Y-m-d H:i:s'), $to->format('Y-m-d H:i:s'), $shop);
             $data['summary'] = $summary;
             $data['byBrand'] = $sorter($byBrand);
             $data['byRepair'] = $sorter($byRepair);

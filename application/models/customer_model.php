@@ -50,6 +50,19 @@
             return (int) $this->db->count_all_results($this->primary_table);
         }
 
+        /** Số khách hàng tạo mới trong khoảng thời gian (phục vụ Thống kê tháng / năm) */
+        public function countNewCustomers($timeFrom, $timeTo, $shop = '') {
+            $this->db->from($this->primary_table);
+            $this->db->where('created >=', $timeFrom);
+            $this->db->where('created <', $timeTo);
+            if ($shop == 1) {
+                $this->db->where_in('shop', array(0, 1));
+            } else if ($shop == 2) {
+                $this->db->where('shop', 2);
+            }
+            return (int) $this->db->count_all_results();
+        }
+
         public function delete_by_id($id) {
             $options = array($this->primary_key => $id);
             $this->delete($options);
@@ -66,12 +79,13 @@
         /**
          * Danh sách khách cho trang customers/index (DataTables).
          * $inactiveSince: nếu có, chỉ lấy khách KHÔNG có phiếu nào tạo từ thời điểm này.
-         * $length <= 0: lấy tất cả (lựa chọn "All").
-         * $newestFirst: true = khách mới nhất lên trước (ô tìm nhanh ở trang danh sách phiếu)
+         * $returnedSince: nếu có, chỉ lấy khách ĐÃ QUAY LẠI (>= 2 phiếu sửa và lần sửa gần nhất từ thời điểm này).
+         * $length <= 0: lấy tất cả (xuất Excel).
+         * $newestFirst: true = khách mới nhất lên trước.
          */
-        public function readListForPage($search, $inactiveSince, $start, $length, $newestFirst = false) {
+        public function readListForPage($search, $inactiveSince, $start, $length, $newestFirst = false, $returnedSince = null) {
             $this->db->select('*');
-            $this->_applyListFilters($search, $inactiveSince);
+            $this->_applyListFilters($search, $inactiveSince, $returnedSince);
             $this->db->order_by('id', $newestFirst ? 'desc' : 'asc');
             if ($length > 0) {
                 $this->db->limit($length, $start);
@@ -115,8 +129,8 @@
         }
 
         /** Tổng số khách theo cùng điều kiện với readListForPage() */
-        public function countListForPage($search, $inactiveSince) {
-            $this->_applyListFilters($search, $inactiveSince);
+        public function countListForPage($search, $inactiveSince, $returnedSince = null) {
+            $this->_applyListFilters($search, $inactiveSince, $returnedSince);
             return $this->db->count_all_results();
         }
 
@@ -144,7 +158,7 @@
             return "customers.id IN (SELECT customer_id FROM tasks WHERE customer_id > 0 AND (" . implode(' OR ', $taskConditions) . "))";
         }
 
-        private function _applyListFilters($search, $inactiveSince) {
+        private function _applyListFilters($search, $inactiveSince, $returnedSince = null) {
             $this->db->from($this->primary_table);
 
             if ($search) {
@@ -161,6 +175,9 @@
             if ($inactiveSince) {
                 $since = $this->db->escape($inactiveSince);
                 $this->db->where("customers.id NOT IN (SELECT DISTINCT customer_id FROM tasks WHERE customer_id > 0 AND created >= {$since})", NULL, FALSE);
+            } elseif ($returnedSince) {
+                $since = $this->db->escape($returnedSince);
+                $this->db->where("customers.id IN (SELECT customer_id FROM tasks WHERE customer_id > 0 GROUP BY customer_id HAVING COUNT(*) >= 2 AND MAX(created) >= {$since})", NULL, FALSE);
             }
         }
     }

@@ -11,6 +11,7 @@
                         </header>
                         <div id="collapse4" class="body">
                             <div class="customer-toolbar">
+                                <?php if ($this->ion_auth->in_group('admin_shop')): ?>
                                 <div class="ct-group">
                                     <label class="ct-label">Khách hàng chưa quay lại</label>
                                     <select class="form-control input-sm customer_back" name="customer_back">
@@ -20,6 +21,17 @@
                                     </select>
                                     <span id="customerCountBadge" class="customer-count-badge"></span>
                                 </div>
+                                <div class="ct-group">
+                                    <label class="ct-label">Khách hàng đã quay lại</label>
+                                    <select class="form-control input-sm customer_returned" name="customer_returned">
+                                        <option value="">Tất cả khách hàng</option>
+                                        <option value="6m">6 tháng</option>
+                                        <option value="1y">1 năm</option>
+                                        <option value="2y">2 năm</option>
+                                    </select>
+                                    <span id="customerReturnedBadge" class="customer-count-badge"></span>
+                                </div>
+                                <?php endif; ?>
                                 <div class="ct-group">
                                     <label class="ct-label">Hiển thị:</label>
                                     <select id="customerPageLength" class="form-control input-sm">

@@ -449,8 +449,8 @@ select.task-category-select.is-guess {
     margin-bottom: 15px;
 }
 .statistics-page .stats-card {
-    flex: 1 1 180px;
-    padding: 10px 14px;
+    flex: 1 1 145px;
+    padding: 10px 12px;
     background: #f5f8fc;
     border: 1px solid #dde3ee;
     border-radius: 4px;
@@ -903,6 +903,12 @@ a.history-repair-again {
 .statistics-page td.stats-accessory {
     font-style: italic;
 }
+.statistics-page td.stats-acc-excluded,
+.statistics-page td.stats-acc-excluded del {
+    color: #999;
+    text-decoration: line-through;
+    font-weight: normal;
+}
 .statistics-page .box > .body .row {
     margin-left: -12px;
     margin-right: -12px;
@@ -1111,8 +1117,9 @@ a.history-repair-again {
     color: #222;
     white-space: nowrap;
 }
-.customers .customer-toolbar select.customer_back {
-    width: 170px;
+.customers .customer-toolbar select.customer_back,
+.customers .customer-toolbar select.customer_returned {
+    width: 155px;
 }
 .customers .customer-toolbar select#customerPageLength {
     width: 72px;

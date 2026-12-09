@@ -120,8 +120,10 @@
                     if (!$btn.length) return;
                     var params = {};
                     var backVal = $('.customer_back').val();
+                    var returnedVal = $('.customer_returned').val();
                     var searchVal = $.trim($('#customerSearchInput').val() || '');
                     if (backVal) params.customer_back = backVal;
+                    if (returnedVal) params.customer_returned = returnedVal;
                     if (searchVal) params.search = searchVal;
                     var qs = $.param(params);
                     $btn.attr('href', "<?php echo base_url('customers/exportExcel'); ?>" + (qs ? '?' + qs : ''));
@@ -133,9 +135,15 @@
                     "pageLength": 50,
                     "sAjaxSource": "<?php echo base_url()."customers/customersPage"; ?>",
                     "fnServerData": function(sSource, aoData, fnCallback) {
+                        var backVal = $('.customer_back').val() || '';
+                        var returnedVal = $('.customer_returned').val() || '';
                         aoData.push({
                             "name": "customer_back",
-                            "value": $('.customer_back').val()
+                            "value": backVal
+                        });
+                        aoData.push({
+                            "name": "customer_returned",
+                            "value": returnedVal
                         });
                         $.ajax({
                             "dataType": 'json',
@@ -147,7 +155,14 @@
                                 var totalAll = parseInt(json.totalAll, 10) || 0;
                                 var pct = totalAll > 0 ? Math.round((filtered * 1000) / totalAll) / 10 : 0;
                                 var fmtCount = String(filtered).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-                                $('#customerCountBadge').text(fmtCount + ' Khách hàng - ' + pct + '%');
+                                var badgeText = fmtCount + ' Khách hàng - ' + pct + '%';
+                                if (returnedVal) {
+                                    $('#customerCountBadge').text('');
+                                    $('#customerReturnedBadge').text(badgeText);
+                                } else {
+                                    $('#customerCountBadge').text(badgeText);
+                                    $('#customerReturnedBadge').text('');
+                                }
                                 fnCallback(json);
                             }
                         });
@@ -179,6 +194,17 @@
                 });
 
                 $('.customer_back').change(function() {
+                    if ($(this).val()) {
+                        $('.customer_returned').val('');
+                    }
+                    updateCustomerExcelHref();
+                    table.draw();
+                });
+
+                $('.customer_returned').change(function() {
+                    if ($(this).val()) {
+                        $('.customer_back').val('');
+                    }
                     updateCustomerExcelHref();
                     table.draw();
                 });

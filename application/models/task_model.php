@@ -32,11 +32,18 @@
         }
 
         /**
-         * Biểu thức SQL cộng giá linh kiện: cộng cả phiếu không thu tiền (VD máy bảo hành không sửa được phải trả lại tiền
-         * cho khách, nhập vào Giá LK) để trừ vào lợi nhuận (giống trang Doanh thu theo ngày)
+         * 4 tình trạng không sửa (2 Không sửa được, 3 Tư vấn không sửa, 4 Không có linh kiện, 5 Khách đổi ý, không sửa):
+         * trên trang Thống kê tháng/năm không cộng giá linh kiện vào tổng (vẫn hiện gạch ngang ở danh sách chi tiết).
+         * Giữ giống taskNoRepairStatuses() trong myhelper_helper.php.
+         */
+        public static $noRepairTechnicalStatuses = array(2, 3, 4, 5);
+
+        /**
+         * Biểu thức SQL cộng giá linh kiện trên trang Thống kê tháng/năm:
+         * bỏ qua 4 tình trạng không sửa (2,3,4,5); vẫn cộng 6 (Sửa hỗ trợ) và 7 (Bảo hành).
          */
         public static function accessorySql() {
-            return 'SUM(accessoryPrice + accessoryPrice2 + inventoryPrice)';
+            return 'SUM(IF(COALESCE(technicalFinish, 0) IN (' . implode(',', self::$noRepairTechnicalStatuses) . '), 0, accessoryPrice + accessoryPrice2 + inventoryPrice))';
         }
 
         function __construct() {
@@ -917,11 +924,12 @@
                 $shopSql = ' AND shop = 2';
             }
             $baseWhere = "taskType IN (1, 4, 5) AND taskStatus = 1 AND timeClosedTask >= ? AND timeClosedTask < ?" . $shopSql;
+            $noRepairList = implode(',', self::$noRepairTechnicalStatuses);
             $sql = "SELECT manufactory, COUNT(*) AS total, SUM(accPrice) AS accessory FROM ("
-                . " SELECT manufactory, accessoryPrice AS accPrice FROM {$this->primary_table}"
+                . " SELECT manufactory, IF(COALESCE(technicalFinish, 0) IN ({$noRepairList}), 0, accessoryPrice) AS accPrice FROM {$this->primary_table}"
                 . " WHERE {$baseWhere} AND (useAccessories = 2 OR TRIM(IFNULL(manufactory, '')) <> '')"
                 . " UNION ALL"
-                . " SELECT manufactory2 AS manufactory, accessoryPrice2 AS accPrice FROM {$this->primary_table}"
+                . " SELECT manufactory2 AS manufactory, IF(COALESCE(technicalFinish, 0) IN ({$noRepairList}), 0, accessoryPrice2) AS accPrice FROM {$this->primary_table}"
                 . " WHERE {$baseWhere} AND (TRIM(IFNULL(manufactory2, '')) <> '' OR accessoryPrice2 > 0)"
                 . ") AS s GROUP BY manufactory";
             return $this->db->query($sql, array($timeFrom, $timeTo, $timeFrom, $timeTo))->result();

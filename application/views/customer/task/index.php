@@ -100,7 +100,7 @@
                             <h5>MÁY XÁC LẤY LINH KIỆN</h5>
                         </header>
                         <div id="collapse4" class="body">
-                            <?php if(count($tasksPC) > 0) : ?>
+                            <?php if(count($tasksXac) > 0) : ?>
                             <table id="dataTableTask41" class="table table-bordered table-condensed">
                                 <thead>
                                 <tr>

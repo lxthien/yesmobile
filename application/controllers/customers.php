@@ -13,6 +13,32 @@
             $this->load->view('customer', $data);
         }
 
+        /** Quy đổi tham số lọc "chưa quay lại" / "đã quay lại" thành mốc thời gian & hậu tố tên file */
+        private function _parseCustomerReturnFilters($timeBack, $timeReturned) {
+            $inactiveSince = null;
+            $returnedSince = null;
+            $suffix = '';
+
+            if (!empty($timeBack) && $timeBack >= 1) {
+                $datetime = new DateTime(date('Y-m-d H:i:s', time()));
+                $datetime->sub(new DateInterval($timeBack == 1 ? 'P1Y' : 'P2Y'));
+                $inactiveSince = $datetime->format('Y-m-d H:i:s');
+                $suffix = ($timeBack == 1) ? '_chua-quay-lai-1-nam' : '_chua-quay-lai-2-nam';
+            } elseif (in_array($timeReturned, array('6m', '1y', '2y'), true)) {
+                $datetime = new DateTime(date('Y-m-d H:i:s', time()));
+                $map = array(
+                    '6m' => array('P6M', '_da-quay-lai-6-thang'),
+                    '1y' => array('P1Y', '_da-quay-lai-1-nam'),
+                    '2y' => array('P2Y', '_da-quay-lai-2-nam'),
+                );
+                $datetime->sub(new DateInterval($map[$timeReturned][0]));
+                $returnedSince = $datetime->format('Y-m-d H:i:s');
+                $suffix = $map[$timeReturned][1];
+            }
+
+            return array($inactiveSince, $returnedSince, $suffix);
+        }
+
         public function customersPage() {
             // Datatables Variables
             $draw = intval($this->input->get("sEcho"));
@@ -21,20 +47,16 @@
             if ($length <= 0 || $length > 200) {
                 $length = 50;
             }
-            $timeBack = intval($this->input->get("customer_back"));
+            $isAdmin = $this->ion_auth->in_group('admin_shop');
+            $timeBack = $isAdmin ? intval($this->input->get("customer_back")) : 0;
+            $timeReturned = $isAdmin ? trim((string) $this->input->get("customer_returned")) : '';
             $search = $this->input->get("sSearch");
 
-            // "Khách hàng chưa quay lại": không có phiếu nào tạo trong 1 năm / 2 năm gần đây
-            $inactiveSince = null;
-            if (!empty($timeBack) && $timeBack >= 1) {
-                $datetime = new DateTime(date('Y-m-d H:i:s', time()));
-                $datetime->sub(new DateInterval($timeBack == 1 ? 'P1Y' : 'P2Y'));
-                $inactiveSince = $datetime->format('Y-m-d H:i:s');
-            }
+            list($inactiveSince, $returnedSince) = $this->_parseCustomerReturnFilters($timeBack, $timeReturned);
 
             // Lọc, đếm và phân trang đều làm trong SQL; khách hàng mới nhất lên đầu trang
-            $customers = $this->customer_model->readListForPage($search, $inactiveSince, $start, $length, true);
-            $customersCount = $this->customer_model->countListForPage($search, $inactiveSince);
+            $customers = $this->customer_model->readListForPage($search, $inactiveSince, $start, $length, true, $returnedSince);
+            $customersCount = $this->customer_model->countListForPage($search, $inactiveSince, $returnedSince);
             $totalAll = $this->customer_model->get_all_customers();
 
             // Lấy dữ liệu phiếu cho cả trang bằng 2 query thay vì 8 query mỗi khách
@@ -73,16 +95,12 @@
                 exit();
             }
             $timeBack = intval($this->input->get('customer_back'));
+            $timeReturned = trim((string) $this->input->get('customer_returned'));
             $search = trim((string) $this->input->get('search'));
 
-            $inactiveSince = null;
-            if (!empty($timeBack) && $timeBack >= 1) {
-                $datetime = new DateTime(date('Y-m-d H:i:s', time()));
-                $datetime->sub(new DateInterval($timeBack == 1 ? 'P1Y' : 'P2Y'));
-                $inactiveSince = $datetime->format('Y-m-d H:i:s');
-            }
+            list($inactiveSince, $returnedSince, $suffix) = $this->_parseCustomerReturnFilters($timeBack, $timeReturned);
 
-            $customers = $this->customer_model->readListForPage($search, $inactiveSince, 0, 0, true);
+            $customers = $this->customer_model->readListForPage($search, $inactiveSince, 0, 0, true, $returnedSince);
             $summaryMap = array();
             $q = $this->db->query('SELECT customer_id, COUNT(*) AS total, SUM(phonePrice) AS price, MIN(created) AS firstCreated FROM tasks WHERE customer_id > 0 GROUP BY customer_id');
             foreach ($q->result() as $s) {
@@ -108,7 +126,6 @@
                 );
             }
 
-            $suffix = $timeBack == 1 ? '_chua-quay-lai-1-nam' : ($timeBack == 2 ? '_chua-quay-lai-2-nam' : '');
             $filename = 'danh-sach-khach-hang' . $suffix . '_' . date('Y-m-d');
 
             if (class_exists('ZipArchive')) {
